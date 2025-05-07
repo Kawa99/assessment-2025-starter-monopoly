@@ -5,6 +5,7 @@ import com.cm6123.monopoly.game.spaces.CongestionZone;
 import com.cm6123.monopoly.game.spaces.Home;
 import com.cm6123.monopoly.game.spaces.Road;
 import com.cm6123.monopoly.game.spaces.Space;
+import com.cm6123.monopoly.game.spaces.Property;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -173,5 +174,40 @@ public class Board {
             throw new IllegalArgumentException("Cannot create Court at Home position");
         }
         spaces.set(position, new Court(name));
+    }
+
+    /**
+     * Creates a property space at the specified position.
+     *
+     * @param position the position on the board
+     * @param name the name of the property
+     * @param price the purchase price
+     * @param rent the rental value
+     * @throws IllegalArgumentException if position is invalid or space is Home
+     */
+    public void createProperty(final int position, final String name,
+                               final int price, final int rent) {
+        if (position < 0 || position >= spaces.size()) {
+            throw new IllegalArgumentException("Invalid position: " + position);
+        }
+        if (position == 0) {
+            throw new IllegalArgumentException("Cannot create property at Home position");
+        }
+        spaces.set(position, new Property(name, price, rent));
+    }
+
+    /**
+     * Gets all property spaces on the board.
+     *
+     * @return list of property spaces
+     */
+    public List<Property> getProperties() {
+        List<Property> properties = new ArrayList<>();
+        for (Space space : spaces) {
+            if (space instanceof Property) {
+                properties.add((Property) space);
+            }
+        }
+        return properties;
     }
 }

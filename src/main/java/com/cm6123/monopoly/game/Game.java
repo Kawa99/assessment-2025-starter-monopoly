@@ -3,6 +3,7 @@ package com.cm6123.monopoly.game;
 import com.cm6123.monopoly.dice.Dice;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import com.cm6123.monopoly.game.spaces.Property;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -199,5 +200,23 @@ public class Game {
     private void endGame() {
         gameEnded = true;
         LOGGER.info("Game ended after {} rounds", round);
+    }
+
+    /**
+     * Handles a player's attempt to purchase a property.
+     *
+     * @param player the player attempting to purchase
+     * @param property the property to purchase
+     * @return true if purchase was successful
+     */
+    public boolean handlePropertyPurchase(final Player player, final Property property) {
+        if (property.canBePurchasedBy(player)) {
+            // Deduct purchase price
+            player.setBalance(player.getBalance() - property.getPurchasePrice());
+            // Set ownership
+            property.setOwner(player);
+            return true;
+        }
+        return false;
     }
 }
