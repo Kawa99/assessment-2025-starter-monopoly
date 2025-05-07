@@ -140,20 +140,19 @@ public class Game {
     public List<Player> getWinners() {
         List<Player> winners = new ArrayList<>();
 
-        // If no players exist, return an empty list
         if (players.isEmpty()) {
             return winners;
         }
 
-        // Determine the highest balance among all players
-        int maxBalance = players.stream()
-                .mapToInt(Player::getBalance)
+        // Find highest total assets among all players
+        int maxAssets = players.stream()
+                .mapToInt(this::calculatePlayerAssets)
                 .max()
                 .orElse(0);
 
-        // Collect all players who have the highest balance
+        // Add all players who have the highest assets
         players.stream()
-                .filter(p -> p.getBalance() == maxBalance)
+                .filter(p -> calculatePlayerAssets(p) == maxAssets)
                 .forEach(winners::add);
 
         return winners;
@@ -215,8 +214,14 @@ public class Game {
             player.setBalance(player.getBalance() - property.getPurchasePrice());
             // Set ownership
             property.setOwner(player);
+            // Add to player's portfolio
+            player.addProperty(property);
             return true;
         }
         return false;
+    }
+
+    private int calculatePlayerAssets(final Player player) {
+        return player.getBalance() + player.calculateTotalPropertyValue();
     }
 }

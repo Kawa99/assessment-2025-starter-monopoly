@@ -1,5 +1,9 @@
 package com.cm6123.monopoly.game;
 
+import java.util.ArrayList;
+import java.util.List;
+import com.cm6123.monopoly.game.spaces.Property;
+
 public class Player {
     /**
      * The name of the player.
@@ -13,6 +17,16 @@ public class Player {
      * Current board position of the player, updated after movement.
      */
     private int position;
+
+    /**
+     * Fixed amount awarded when a player when landing on or passing home.
+     */
+    private static final int WAGE = 200;
+
+    /**
+     * Bonus added to rent based on the owner's total balance (1%).
+     */
+    private static final double RENTAL_BONUS_PERCENTAGE = 0.01; // 1%
 
     /**
      * Creates a new player.
@@ -86,10 +100,12 @@ public class Player {
     }
 
     /**
-     * Handles the player passing Go (Home), adding £200 to their balance.
+     * Handles the player passing Go (Home), adding £200 base wage plus
+     * 1% of their total rental income from owned properties.
      */
     public void passGo() {
-        balance += 200;
+        int rentalBonus = (int) (calculateTotalRentalIncome() * RENTAL_BONUS_PERCENTAGE);
+        balance += WAGE + rentalBonus;
     }
 
     /**
@@ -131,5 +147,59 @@ public class Player {
         if (turnsToSkip > 0) {
             turnsToSkip--;
         }
+    }
+
+    /**
+     * List of properties currently owned by the player.
+     */
+    private final List<Property> ownedProperties = new ArrayList<>();
+
+    /**
+     * Returns a copy of the player's owned properties.
+     *
+     * @return a list of properties owned by the player
+     */
+    public List<Property> getOwnedProperties() {
+        return new ArrayList<>(ownedProperties);
+    }
+
+    /**
+     * Adds a property to the player's ownership.
+     *
+     * @param property the property to add
+     */
+    public void addProperty(final Property property) {
+        ownedProperties.add(property);
+    }
+
+    /**
+     * Removes a property from the player's ownership.
+     *
+     * @param property the property to remove
+     */
+    public void removeProperty(final Property property) {
+        ownedProperties.remove(property);
+    }
+
+    /**
+     * Calculates the total rental income from all owned properties.
+     *
+     * @return the sum of rental values
+     */
+    public int calculateTotalRentalIncome() {
+        return ownedProperties.stream()
+                .mapToInt(Property::getRentalValue)
+                .sum();
+    }
+
+    /**
+     * Calculates the total purchase value of all owned properties.
+     *
+     * @return the sum of property purchase prices
+     */
+    public int calculateTotalPropertyValue() {
+        return ownedProperties.stream()
+                .mapToInt(Property::getPurchasePrice)
+                .sum();
     }
 }

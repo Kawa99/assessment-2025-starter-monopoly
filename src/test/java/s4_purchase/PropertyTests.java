@@ -193,4 +193,34 @@ class PropertyTest {
         assertEquals(initialBalance, poorPlayer.getBalance());
         assertNull(property.getOwner());
     }
+    @Test
+    void testRemoveProperty() {
+        Player player = new Player("Test Player", 1000);
+        Property property1 = new Property("Property 1", 200, 20);
+        Property property2 = new Property("Property 2", 300, 30);
+
+        // Add properties to player
+        player.addProperty(property1);
+        player.addProperty(property2);
+        assertEquals(2, player.getOwnedProperties().size());
+
+        // Test removing a property
+        player.removeProperty(property1);
+        assertEquals(1, player.getOwnedProperties().size());
+        assertFalse(player.getOwnedProperties().contains(property1));
+        assertTrue(player.getOwnedProperties().contains(property2));
+
+        // Test removing same property again (should not affect anything)
+        player.removeProperty(property1);
+        assertEquals(1, player.getOwnedProperties().size());
+
+        // Test removing non-existent property
+        Property property3 = new Property("Property 3", 400, 40);
+        player.removeProperty(property3);
+        assertEquals(1, player.getOwnedProperties().size());
+
+        // Test removing last property
+        player.removeProperty(property2);
+        assertTrue(player.getOwnedProperties().isEmpty());
+    }
 }

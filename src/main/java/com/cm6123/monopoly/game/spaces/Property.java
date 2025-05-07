@@ -97,6 +97,15 @@ public class Property extends Space {
     }
 
     /**
+     * Returns the rent amount for this property.
+     *
+     * @return the rental value to be paid by a player landing on this space
+     */
+    public int calculateRent() {
+        return rentalValue;
+    }
+
+    /**
      * Called when a player lands on this property.
      * If unowned, the player may purchase it.
      *
@@ -107,11 +116,10 @@ public class Property extends Space {
     @Override
     public void landOn(final Player player, final Game game, final int diceRoll) {
         if (owner != null && owner != player) {
-            // Property is owned by another player - pay rent
-            player.setBalance(player.getBalance() - rentalValue);
-            owner.setBalance(owner.getBalance() + rentalValue);
+            int rentDue = calculateRent();
+            int rentToPay = Math.min(rentDue, player.getBalance());
+            player.setBalance(player.getBalance() - rentToPay);
+            owner.setBalance(owner.getBalance() + rentToPay);
         }
-        // If unowned and player can afford it, the purchase opportunity remains available
-        // The actual purchase should be handled elsewhere when the player chooses to buy
     }
 }

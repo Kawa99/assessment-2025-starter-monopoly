@@ -111,4 +111,55 @@ class CongestionZoneTest {
         assertEquals(zone, board.getCongestionZone(2));
         assertNull(board.getCongestionZone(1));
     }
+
+    @Test
+    void testAddPosition() {
+        CongestionZone zone = new CongestionZone("Test Zone");
+        Road road = new Road("Test Road");
+
+        // Test adding valid road space
+        zone.addPosition(1, road);
+        assertTrue(zone.contains(1));
+        assertEquals(1, zone.getPositions().size());
+
+        // Test adding same position again (should not duplicate)
+        zone.addPosition(1, road);
+        assertEquals(1, zone.getPositions().size());
+
+        // Test adding multiple valid positions
+        zone.addPosition(2, new Road("Road 2"));
+        zone.addPosition(3, new Road("Road 3"));
+        assertEquals(3, zone.getPositions().size());
+        assertTrue(zone.contains(2));
+        assertTrue(zone.contains(3));
+    }
+
+    @Test
+    void testAddInvalidSpace() {
+        CongestionZone zone = new CongestionZone("Test Zone");
+
+        // Test adding non-Road space (Property)
+        Property property = new Property("Test Property", 200, 20);
+        Exception exception = assertThrows(IllegalArgumentException.class,
+                () -> zone.addPosition(1, property));
+        assertEquals("Only road spaces can be added to congestion zones",
+                exception.getMessage());
+
+        // Test adding Home space
+        Home home = new Home("Home");
+        exception = assertThrows(IllegalArgumentException.class,
+                () -> zone.addPosition(0, home));
+        assertEquals("Only road spaces can be added to congestion zones",
+                exception.getMessage());
+
+        // Test adding Court space
+        Court court = new Court("Test Court");
+        exception = assertThrows(IllegalArgumentException.class,
+                () -> zone.addPosition(2, court));
+        assertEquals("Only road spaces can be added to congestion zones",
+                exception.getMessage());
+
+        // Verify no positions were added after invalid attempts
+        assertTrue(zone.getPositions().isEmpty());
+    }
 }

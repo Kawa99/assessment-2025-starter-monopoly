@@ -151,11 +151,11 @@ public class Board {
      * @return true if the move passes or lands on Home, false otherwise
      */
     public boolean passesOrLandsOnHome(final int oldPosition, final int newPosition) {
-        // Returns true if:
         // 1. New position is less than old position (crossed Home)
-        // 2. Landed exactly on Home (position 0)
+        // 2. Landed exactly on Home (position 0) but didn't start there
         // 3. Made a full lap (same position means we went around the board)
-        return newPosition < oldPosition || newPosition == 0
+        return newPosition < oldPosition
+                || (newPosition == 0 && oldPosition != 0)
                 || (oldPosition == newPosition && oldPosition != 0);
     }
 
