@@ -17,7 +17,7 @@ public class Road extends Space {
 
     /**
      * Defines the action to be taken when a player lands on a Road space.
-     * In Stage 1, no specific action is performed when landing on a Road.
+     * In Stage 2, checks if the road is in a congestion zone and applies fine if necessary.
      *
      * @param player   the player who lands on the Road space.
      * @param game     the current state of the game.
@@ -25,6 +25,10 @@ public class Road extends Space {
      */
     @Override
     public void landOn(final Player player, final Game game, final int diceRoll) {
-        // No action on a regular road in Stage 1
+        CongestionZone zone = game.getBoard().getCongestionZone(player.getPosition());
+        if (zone != null) {
+            int fine = zone.calculateFine(diceRoll);
+            player.setBalance(player.getBalance() - fine);
+        }
     }
 }
