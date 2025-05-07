@@ -6,22 +6,22 @@ import com.cm6123.monopoly.game.Player;
 public class Road extends Space {
 
     /**
-     * Constructs a new Road object with the specified name.
+     * Creates a Road space with the given name.
      *
-     * @param name the name of the road. Must not be null or empty.
-     * @throws IllegalArgumentException if the name is null or contains only whitespace.
+     * @param name the road's name (must not be null or blank)
+     * @throws IllegalArgumentException if the name is invalid
      */
     public Road(final String name) {
         super(name);
     }
 
     /**
-     * Defines the action to be taken when a player lands on a Road space.
-     * In Stage 2, checks if the road is in a congestion zone and applies fine if necessary.
+     * Called when a player lands on a Road space.
+     * Applies a congestion fine if the space is within a congestion zone.
      *
-     * @param player   the player who lands on the Road space.
-     * @param game     the current state of the game.
-     * @param diceRoll the value of the dice roll that led the player to this space.
+     * @param player the player landing on the space
+     * @param game the current game state
+     * @param diceRoll the dice roll that led to this move
      */
     @Override
     public void landOn(final Player player, final Game game, final int diceRoll) {

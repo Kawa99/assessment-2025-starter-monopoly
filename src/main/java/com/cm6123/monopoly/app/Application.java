@@ -12,36 +12,22 @@ import java.util.Scanner;
 
 public final class Application {
     /**
-     * Logger instance for the {@code Application} class.
-     * Useful for logging application-level events, debugging information,
-     * warnings, and errors.
-     *
-     * This logger is initialized using the class's {@link LogManager#getLogger(Class)}
-     * method, which ensures proper association of log messages with the {@code Application}
-     * class context.
-     *
-     * The logger follows the configuration defined in the application's logging
-     * configuration file (e.g., log4j.properties or log4j2.xml), which determines
-     * the output format, logging levels, and appenders used.
+     * Logger for the {@code Application} class.
+     * Used for logging events, debugging, and errors.
+     * Configured via the application's logging settings.
      */
     private static final Logger LOGGER = LogManager.getLogger(Application.class);
     /**
-     * Represents the default size of the game board.
-     * This value is used when a specific board size is not provided
-     * or when the user opts for the default configuration.
-     * The value must fall within valid board size constraints
-     * (typically between 10 and 50 spaces).
+     * Default board size if none is specified (typically 10–50).
      */
     private static final int DEFAULT_BOARD_SIZE = 16;
     /**
-     * Represents the default number of rounds for the application.
-     * This value is used as a fallback or standard configuration
-     * when the number of rounds is not explicitly specified.
+     * Default number of rounds if not specified.
      */
+    // to-do: the game shouldn't end until there is a winner this is ignored for now until later stages
     private static final int DEFAULT_ROUNDS = 20;
     /**
-     * Represents the starting balance for each player in the game.
-     * This is the amount of money each player begins with at the start of the game.
+     * Starting balance for each player.
      */
     private static final int STARTING_BALANCE = 1000;
 
@@ -94,11 +80,10 @@ public final class Application {
     }
 
     /**
-     * Prompts the user to enter a board size within a specified range or use a default value.
-     * Continuously requests input until valid input is provided.
+     * Prompts the user for a board size (10–50) or uses the default.
      *
-     * @param scanner the scanner object used for reading user input
-     * @return the board size entered by the user, or the default board size if no input is provided
+     * @param scanner Scanner for user input
+     * @return valid board size
      */
     private static int getBoardSize(final Scanner scanner) {
         while (true) {
@@ -123,11 +108,10 @@ public final class Application {
     }
 
     /**
-     * Prompts the user to enter the number of players for the game, ensuring the input is
-     * within the valid range of 2 to 10 players. Re-prompts until a valid input is provided.
+     * Prompts the user for number of players (2–10).
      *
-     * @param scanner a {@link Scanner} object used to read user input from the console
-     * @return the valid number of players entered by the user (an integer between 2 and 10)
+     * @param scanner Scanner for user input
+     * @return valid number of players
      */
     private static int getNumberOfPlayers(final Scanner scanner) {
         while (true) {
@@ -145,11 +129,9 @@ public final class Application {
     }
 
     /**
-     * Displays the current state of the game, including the round number and the
-     * details of each player such as their name, position, and balance.
+     * Displays the round number and each player's name, position, and balance.
      *
-     * @param game the game instance containing information about the current round
-     *             and the players participating in the game
+     * @param game the current game instance
      */
     private static void displayGameState(final Game game) {
         System.out.println("\nRound " + game.getRound() + ":");
@@ -160,10 +142,8 @@ public final class Application {
                     player.getBalance());
         }
     }
-
     /**
-     * Displays the final results of the game, including the overall winner(s) or
-     * a tied outcome, as well as the final standings of all players with their balances.
+     * Displays the final winner(s) and player standings.
      *
      * @param game the Game object containing the game state and results, including
      *             the list of players, their balances, and the winner(s)

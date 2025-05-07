@@ -5,9 +5,7 @@ import com.cm6123.monopoly.game.Player;
 
 public class Home extends Space {
     /**
-     * Represents the fixed amount of money a player receives as a wage upon specific game actions.
-     * This value is awarded when players land on certain spaces, such as "Home," during the game.
-     * Used to define the consistent monetary reward for this action.
+     * Fixed amount awarded to a player as a wage (e.g., for landing on Home).
      */
     private static final int WAGE = 200;
 

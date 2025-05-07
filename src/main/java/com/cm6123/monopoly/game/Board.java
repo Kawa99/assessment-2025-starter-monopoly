@@ -1,5 +1,6 @@
 package com.cm6123.monopoly.game;
 
+import com.cm6123.monopoly.game.spaces.Court;
 import com.cm6123.monopoly.game.spaces.CongestionZone;
 import com.cm6123.monopoly.game.spaces.Home;
 import com.cm6123.monopoly.game.spaces.Road;
@@ -16,15 +17,9 @@ public class Board {
      */
     private final List<Space> spaces = new ArrayList<>();
     /**
-     * Represents the set of all congestion zones on the board.
-     * A congestion zone is a collection of specific road spaces where players must pay a fine when landing.
-     *
-     * This field is used to store and manage congestion zones within the board, enabling functionalities such as
-     * creating new congestion zones, checking if a position belongs to a zone, and determining whether a move
-     * passed through any zones without landing in them. It supports efficient retrieval and organization
-     * of congestion zones for game-related operations.
-     *
-     * The*/
+     * Set of congestion zones on the board.
+     * Each zone defines road spaces where players pay a fine when landing.
+     */
     private final Set<CongestionZone> congestionZones = new HashSet<>();
 
     /**
@@ -49,6 +44,10 @@ public class Board {
      * @return the created congestion zone
      */
     public CongestionZone createCongestionZone(final String name, final Set<Integer> positions) {
+        if (positions == null || positions.isEmpty()) {
+            throw new IllegalArgumentException("Congestion zone must contain at least one position");
+        }
+
         CongestionZone zone = new CongestionZone(name);
 
         for (Integer pos : positions) {
@@ -151,8 +150,28 @@ public class Board {
      * @return true if the move passes or lands on Home, false otherwise
      */
     public boolean passesOrLandsOnHome(final int oldPosition, final int newPosition) {
-        // If new position is less than old position, we've passed Home
-        // Or if we land exactly on Home (newPosition == 0)
-        return newPosition < oldPosition || newPosition == 0;
+        // Returns true if:
+        // 1. New position is less than old position (crossed Home)
+        // 2. Landed exactly on Home (position 0)
+        // 3. Made a full lap (same position means we went around the board)
+        return newPosition < oldPosition || newPosition == 0
+                || (oldPosition == newPosition && oldPosition != 0);
+    }
+
+    /**
+     * Creates a Court space at the specified position.
+     *
+     * @param position the position on the board
+     * @param name the name of the court
+     * @throws IllegalArgumentException if position is invalid
+     */
+    public void createCourt(final int position, final String name) {
+        if (position < 0 || position >= spaces.size()) {
+            throw new IllegalArgumentException("Invalid position: " + position);
+        }
+        if (position == 0) {
+            throw new IllegalArgumentException("Cannot create Court at Home position");
+        }
+        spaces.set(position, new Court(name));
     }
 }

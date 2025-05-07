@@ -9,68 +9,41 @@ import java.util.List;
 
 public class Game {
     /**
-     * Logger used for logging messages and events related to the execution of the Game class.
-     * This instance provides consistent logging functionality throughout the class's methods,
-     * enabling debug, info, warning, and error level messages to be recorded.
+     * Logger for recording events and messages in the Game class.
      */
     private static final Logger LOGGER = LogManager.getLogger(Game.class);
     /**
-     * Represents the game board used in the game.
-     * This instance of the {@code Board} defines the structure on which players interact during the game.
-     * The board includes a collection of spaces and offers functionalities such as determining whether players
-     * pass or land on the "Home" space.
-     *
-     * Used as the primary reference for game logic related to position tracking and space management.
+     * The game board containing all spaces and logic for movement and space interactions.
      */
     private final Board board;
     /**
-     * Represents the list of players participating in the game.
-     * This list contains Player objects and is initialized as an empty list.
-     * Players are added to this list through the addPlayer method.
-     * The list is utilized for managing the game’s players, including
-     * tracking their actions, turns, and statuses throughout the gameplay.
-     *
-     * This field is final, indicating that the reference to the list cannot be changed,
-     * but the contents of the list can be modified (e.g., players can be added or removed).
+     * List of players in the game. Used to track their turns, actions, and status.
+     * The list is mutable, but the reference is final.
      */
     private final List<Player> players = new ArrayList<>();
     /**
-     * Represents one of the dice used in the game.
-     * This die has six faces and can generate random numbers between 1 and 6, inclusive.
-     * It is instantiated as an immutable and final component of the game logic.
+     * First six-sided die used for rolling in the game.
      */
     private final Dice dice1 = new Dice(6);
     /**
-     * Represents the second dice used in the game. This dice has 6 faces and is a crucial part of the gameplay.
-     * It is used to determine random outcomes such as player movement or other game mechanics that rely on randomization.
+     * Second six-sided die used for determining player movement and random events.
      */
     private final Dice dice2 = new Dice(6);
     /**
-     * Represents the index of the current player in the game.
-     * This variable is used to track which player's turn it is during the game.
-     *
-     * The index corresponds to the position of the player in the list of players.
-     * It is initially set to 0 (first player) and updated as the game progresses.
+     * Index of the current player in the players list, used to track turn order.
      */
     private int currentPlayerIndex = 0;
     /**
-     * Represents the current round of the game.
-     *
-     * This variable tracks the ongoing round number, starting from 1.
-     * It is incremented as the game progresses, up to the configured maximum number of rounds.
+     * Current round number, starting at 1 and incremented each turn.
      */
     private int round = 1;
     /**
-     * Represents the maximum number of rounds that the game will play.
-     * This variable is used to limit the game's duration and determine
-     * when the game should end.
+     * Maximum number of rounds before the game ends.
+     * This is meant to be temporary
      */
     private final int maxRounds;
     /**
-     * Indicates whether the game has ended.
-     *
-     * This variable is set to {@code true} when the game concludes, either by reaching the maximum number of
-     * rounds or satisfying any other ending condition defined in the game rules. It is initially set to {@code false}.
+     * Tracks whether the game has ended, based on round limit or other conditions.
      */
     private boolean gameEnded = false;
 
@@ -100,34 +73,57 @@ public class Game {
     }
 
     /**
-     * Plays a single round of the game.
+     * Executes a single round of gameplay.
      *
-     * @return true if the game should continue, false if it should end
+     * Each player takes a turn in order unless they are required to skip it.
+     * A turn consists of rolling two dice, moving the player, triggering any space effects,
+     * and passing "Home" if applicable. The game ends if the maximum round limit is reached,
+     * only one player remains, or the game has already ended.
+     *
+     * @return true if the game should continue; false if it has ended
      */
     public boolean playRound() {
+        // End the game if it's already over, max rounds reached, or only one player remains
         if (gameEnded || round > maxRounds || players.size() <= 1) {
-            endGame();  // Make sure game ends
+            endGame();
             return false;
         }
 
         int remainingPlayers = players.size();
+
+        // Loop through each player for this round
         for (int i = 0; i < remainingPlayers; i++) {
             Player currentPlayer = players.get(currentPlayerIndex);
+
+            // Skip player’s turn if they are penalized
+            if (currentPlayer.getTurnsToSkip() > 0) {
+                currentPlayer.decrementTurnsToSkip();
+                currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+                continue;
+            }
+
+            // Roll two dice
             int roll1 = dice1.roll();
             int roll2 = dice2.roll();
             int totalRoll = roll1 + roll2;
 
+            // Move the player and check if they passed the "Home" space
             if (currentPlayer.move(totalRoll, board.getNumberOfSpaces())) {
                 currentPlayer.passGo();
             }
 
+            // Trigger the effect of the space the player landed on
             board.getSpace(currentPlayer.getPosition()).landOn(currentPlayer, this, totalRoll);
+
+            // Move to the next player
             currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
         }
 
+        // Advance the round counter
         round++;
 
-        if (round >= maxRounds) {  // Changed from > to >=
+        // End the game if max rounds reached
+        if (round >= maxRounds) {
             endGame();
             return false;
         }
@@ -143,25 +139,24 @@ public class Game {
     public List<Player> getWinners() {
         List<Player> winners = new ArrayList<>();
 
+        // If no players exist, return an empty list
         if (players.isEmpty()) {
             return winners;
         }
 
-        // Find maximum balance
+        // Determine the highest balance among all players
         int maxBalance = players.stream()
                 .mapToInt(Player::getBalance)
                 .max()
                 .orElse(0);
 
-        // Add all players with maximum balance
+        // Collect all players who have the highest balance
         players.stream()
                 .filter(p -> p.getBalance() == maxBalance)
                 .forEach(winners::add);
 
         return winners;
     }
-
-
     /**
      * Gets the current round number.
      *

@@ -5,9 +5,7 @@ import com.cm6123.monopoly.game.Player;
 
 public abstract class Space {
     /**
-     * Represents the name of the space on a game board.
-     * Each space has a unique name which serves as its identifier.
-     * This field is immutable once set and cannot be null or empty.
+     * Unique, immutable name of the board space.
      */
     private final String name;
 

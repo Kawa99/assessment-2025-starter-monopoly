@@ -3,19 +3,14 @@ package com.cm6123.monopoly.game;
 public class Player {
     /**
      * The name of the player.
-     * This is a unique identifier for each player in the game.
      */
     private final String name;
     /**
-     * Represents the player's current balance in the game.
-     * This value is updated based on gameplay events such as
-     * receiving income, paying expenses, or passing certain landmarks.
+     * The player's current balance, updated through game events like income or expenses.
      */
     private int balance;
     /**
-     * Represents the current position of the player on the game board.
-     * This value is updated when the player moves and is used to track
-     * their location relative to the total spaces on the board.
+     * Current board position of the player, updated after movement.
      */
     private int position;
 
@@ -104,5 +99,37 @@ public class Player {
      */
     public boolean isBankrupt() {
         return balance <= 0;
+    }
+
+    /**
+     * Number of turns the player must skip.
+     */
+    private int turnsToSkip = 0;
+
+    /**
+     * Gets the number of turns the player must skip.
+     *
+     * @return the number of turns to skip
+     */
+    public int getTurnsToSkip() {
+        return turnsToSkip;
+    }
+
+    /**
+     * Sets the number of turns the player must skip.
+     *
+     * @param turns number of turns to skip
+     */
+    public void setTurnsToSkip(final int turns) {
+        this.turnsToSkip = turns;
+    }
+
+    /**
+     * Decrements the turns to skip counter if positive.
+     */
+    public void decrementTurnsToSkip() {
+        if (turnsToSkip > 0) {
+            turnsToSkip--;
+        }
     }
 }
