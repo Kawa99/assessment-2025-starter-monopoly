@@ -31,7 +31,7 @@ public class Player {
     /**
      * Creates a new player.
      *
-     * @param playerName the name of the player
+     * @param playerName     the name of the player
      * @param initialBalance the starting balance for the player
      */
     public Player(final String playerName, final int initialBalance) {
@@ -88,7 +88,7 @@ public class Player {
     /**
      * Moves the player by the specified number of spaces.
      *
-     * @param spaces the number of spaces to move
+     * @param spaces    the number of spaces to move
      * @param boardSize the total number of spaces on the board
      * @return true if player passes or lands on Home, false otherwise
      */
@@ -106,15 +106,6 @@ public class Player {
     public void passGo() {
         int rentalBonus = (int) (calculateTotalRentalIncome() * RENTAL_BONUS_PERCENTAGE);
         balance += WAGE + rentalBonus;
-    }
-
-    /**
-     * Checks if the player is bankrupt (balance <= 0).
-     *
-     * @return true if the player is bankrupt, false otherwise
-     */
-    public boolean isBankrupt() {
-        return balance <= 0;
     }
 
     /**
@@ -201,5 +192,66 @@ public class Player {
         return ownedProperties.stream()
                 .mapToInt(Property::getPurchasePrice)
                 .sum();
+    }
+
+    /**
+     * Indicates whether the player is bankrupt and out of the game.
+     */
+    private boolean bankrupt = false;
+
+    /**
+     * Determines if the player is bankrupt.
+     * A player is considered bankrupt if explicitly marked as such,
+     * or if they have no money and own no properties.
+     *
+     * @return true if the player is bankrupt; false otherwise
+     */
+    public boolean isBankrupt() {
+        return bankrupt || (balance <= 0 && ownedProperties.isEmpty());
+    }
+
+    /**
+     * Sets the player's bankruptcy status.
+     *
+     * @param isBankrupt true to mark the player as bankrupt; false otherwise
+     */
+    public void setBankrupt(final boolean isBankrupt) {
+        this.bankrupt = isBankrupt;
+    }
+
+    /**
+     * Attempts to recover from a negative balance by selling owned properties.
+     *
+     * Properties are sold starting with the lowest purchase price, at 50% value.
+     * If the player still has a non-positive balance and no properties left, they are declared bankrupt.
+     */
+    public void handleNegativeBalance() {
+        // Reset bankrupt status at start
+        bankrupt = false;
+
+        // If player has properties, attempt to sell them to recover
+        while (balance < 0 && !ownedProperties.isEmpty()) {
+            // Find property with the lowest purchase price
+            Property lowestPriceProperty = ownedProperties.stream()
+                    .min((p1, p2) -> Integer.compare(p1.getPurchasePrice(), p2.getPurchasePrice()))
+                    .orElse(null);
+
+            if (lowestPriceProperty == null) {
+                break;
+            }
+
+            // Sell property at 50% value
+            int salePrice = lowestPriceProperty.getPurchasePrice() / 2;
+            balance += salePrice;
+
+            // Remove property from ownership
+            lowestPriceProperty.setOwner(null);
+            removeProperty(lowestPriceProperty);
+        }
+
+        // If still negative or zero with no properties left, declare bankruptcy
+        if (balance <= 0 && ownedProperties.isEmpty()) {
+            bankrupt = true;
+        }
     }
 }

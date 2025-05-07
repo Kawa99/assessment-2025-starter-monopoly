@@ -6,6 +6,7 @@ import org.apache.logging.log4j.Logger;
 import com.cm6123.monopoly.game.spaces.Property;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 public class Game {
@@ -74,57 +75,70 @@ public class Game {
     }
 
     /**
-     * Executes a single round of gameplay.
+     * Executes a single round of the game.
      *
-     * Each player takes a turn in order unless they are required to skip it.
-     * A turn consists of rolling two dice, moving the player, triggering any space effects,
-     * and passing "Home" if applicable. The game ends if the maximum round limit is reached,
-     * only one player remains, or the game has already ended.
+     * Handles turn order, dice rolls, movement, space effects, skipped turns,
+     * and checks for bankruptcy before and after each turn.
+     * The game ends if the maximum round count is reached,
+     * only one player remains, or all players are bankrupt.
      *
-     * @return true if the game should continue; false if it has ended
+     * @return true if the game continues; false if the game has ended
      */
     public boolean playRound() {
-        // End the game if it's already over, max rounds reached, or only one player remains
         if (gameEnded || round > maxRounds || players.size() <= 1) {
             endGame();
             return false;
         }
 
-        int remainingPlayers = players.size();
+        if (players.isEmpty()) {
+            endGame();
+            return false;
+        }
 
-        // Loop through each player for this round
-        for (int i = 0; i < remainingPlayers; i++) {
+        // Checks bankruptcy at start of round
+        checkBankruptcy();
+
+        if (players.isEmpty()) {
+            endGame();
+            return false;
+        }
+
+        int initialPlayerCount = players.size();
+        for (int i = 0; i < initialPlayerCount && !players.isEmpty(); i++) {
+            if (currentPlayerIndex >= players.size()) {
+                currentPlayerIndex = 0;
+            }
+
             Player currentPlayer = players.get(currentPlayerIndex);
 
-            // Skip player’s turn if they are penalized
             if (currentPlayer.getTurnsToSkip() > 0) {
                 currentPlayer.decrementTurnsToSkip();
                 currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
                 continue;
             }
 
-            // Roll two dice
             int roll1 = dice1.roll();
             int roll2 = dice2.roll();
             int totalRoll = roll1 + roll2;
 
-            // Move the player and check if they passed the "Home" space
             if (currentPlayer.move(totalRoll, board.getNumberOfSpaces())) {
                 currentPlayer.passGo();
             }
 
-            // Trigger the effect of the space the player landed on
             board.getSpace(currentPlayer.getPosition()).landOn(currentPlayer, this, totalRoll);
 
-            // Move to the next player
-            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+            // Checks bankruptcy after each turn
+            checkBankruptcy();
+
+            // Only increments if the current player wasn't removed
+            if (players.contains(currentPlayer)) {
+                currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+            }
         }
 
-        // Advance the round counter
         round++;
 
-        // End the game if max rounds reached
-        if (round >= maxRounds) {
+        if (round >= maxRounds || players.size() <= 1) {
             endGame();
             return false;
         }
@@ -221,7 +235,54 @@ public class Game {
         return false;
     }
 
+    /**
+     * Calculates the total assets of a player, including their balance and property value.
+     *
+     * @param player the player whose assets are being calculated
+     * @return the sum of the player's balance and total property value
+     */
     private int calculatePlayerAssets(final Player player) {
         return player.getBalance() + player.calculateTotalPropertyValue();
+    }
+
+    /**
+     * Checks all players for bankruptcy and removes those who are bankrupt.
+     *
+     * If a player's balance is negative, it attempts to recover by selling properties.
+     * If recovery fails and the player is bankrupt:
+     * - They are removed from the game if multiple players remain.
+     * - If only one player remains and is bankrupt, the game ends with no winner.
+     *
+     * Also ensures the currentPlayerIndex remains valid after removals.
+     */
+
+    private void checkBankruptcy() {
+        // Use iterator for safe removal
+        Iterator<Player> iterator = players.iterator();
+
+        while (iterator.hasNext()) {
+            Player player = iterator.next();
+
+            // First handle negative balance
+            if (player.getBalance() < 0) {
+                player.handleNegativeBalance();
+            }
+
+            // Check for bankruptcy
+            if (player.isBankrupt()) {
+                // if there are more than one player it removes the bankrupt player
+                if (players.size() > 1) {
+                    iterator.remove();
+                } else {
+                    // For single player games, ends the game
+                    endGame();
+                }
+            }
+        }
+
+        // Adjust currentPlayerIndex if needed
+        if (!players.isEmpty() && currentPlayerIndex >= players.size()) {
+            currentPlayerIndex = 0;
+        }
     }
 }

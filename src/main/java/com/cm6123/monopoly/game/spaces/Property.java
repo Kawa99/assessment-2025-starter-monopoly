@@ -117,9 +117,22 @@ public class Property extends Space {
     public void landOn(final Player player, final Game game, final int diceRoll) {
         if (owner != null && owner != player) {
             int rentDue = calculateRent();
+            // Player can only pay what they have
             int rentToPay = Math.min(rentDue, player.getBalance());
+
+            // Transfer the rent
             player.setBalance(player.getBalance() - rentToPay);
             owner.setBalance(owner.getBalance() + rentToPay);
+
+            // If they couldn't pay full rent, handle bankruptcy
+            if (rentToPay < rentDue) {
+                player.handleNegativeBalance();
+
+                // Double-check bankruptcy status after handling negative balance
+                if (player.getBalance() <= 0 && player.getOwnedProperties().isEmpty()) {
+                    player.setBankrupt(true);
+                }
+            }
         }
     }
 }
