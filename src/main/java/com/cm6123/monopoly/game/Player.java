@@ -28,10 +28,30 @@ public class Player {
      */
     private static final double RENTAL_BONUS_PERCENTAGE = 0.01; // 1%
 
+    private int lastRoll1;
+    private int lastRoll2;
+
+    public int getLastRoll1() {
+        return lastRoll1;
+    }
+
+    public int getLastRoll2() {
+        return lastRoll2;
+    }
+
+    public void setLastRolls(final int roll1, final int roll2) {
+        this.lastRoll1 = roll1;
+        this.lastRoll2 = roll2;
+    }
+
+    public int getTotalRoll() {
+        return lastRoll1 + lastRoll2;
+    }
+
     /**
      * Creates a new player.
      *
-     * @param playerName     the name of the player
+     * @param playerName the name of the player
      * @param initialBalance the starting balance for the player
      */
     public Player(final String playerName, final int initialBalance) {
@@ -82,13 +102,16 @@ public class Player {
      * @param newPosition the new position
      */
     public void setPosition(final int newPosition) {
+        if (newPosition < 0) {
+            throw new IllegalArgumentException("Position cannot be negative");
+        }
         this.position = newPosition;
     }
 
     /**
      * Moves the player by the specified number of spaces.
      *
-     * @param spaces    the number of spaces to move
+     * @param spaces the number of spaces to move
      * @param boardSize the total number of spaces on the board
      * @return true if player passes or lands on Home, false otherwise
      */

@@ -36,6 +36,66 @@ public final class Application {
     }
 
     /**
+     * Displays ASCII art dice based on roll value.
+     *
+     * @param value the dice roll value (1-6)
+     * @return ASCII art representation of the die
+     */
+    private static String getAsciiDie(final int value) {
+        String[] diceArt = {
+                "┌─────────┐",
+                "│         │",
+                "│    ●    │",  // Center dot pattern
+                "│ ●       │",  // Left dot pattern
+                "│       ● │",  // Right dot pattern
+                "│ ●     ● │",  // Diagonal dots pattern
+                "│ ●  ●  ● │",  // Three dots pattern
+                "└─────────┘"
+        };
+
+        StringBuilder dice = new StringBuilder();
+        dice.append(diceArt[0]).append("\n");  // Top border
+
+        switch (value) {
+            case 1:
+                dice.append(diceArt[1]).append("\n")   // Empty line
+                        .append(diceArt[2]).append("\n")   // Center dot
+                        .append(diceArt[1]).append("\n");  // Empty line
+                break;
+            case 2:
+                dice.append(diceArt[3]).append("\n")   // Top-left dot
+                        .append(diceArt[1]).append("\n")   // Empty line
+                        .append(diceArt[4]).append("\n");  // Bottom-right dot
+                break;
+            case 3:
+                dice.append(diceArt[3]).append("\n")   // Top-left dot
+                        .append(diceArt[2]).append("\n")   // Center dot
+                        .append(diceArt[4]).append("\n");  // Bottom-right dot
+                break;
+            case 4:
+                dice.append(diceArt[5]).append("\n")   // Diagonal dots
+                        .append(diceArt[1]).append("\n")   // Empty line
+                        .append(diceArt[5]).append("\n");  // Diagonal dots
+                break;
+            case 5:
+                dice.append(diceArt[5]).append("\n")   // Diagonal dots
+                        .append(diceArt[2]).append("\n")   // Center dot
+                        .append(diceArt[5]).append("\n");  // Diagonal dots
+                break;
+            case 6:
+                dice.append(diceArt[6]).append("\n")   // Three dots
+                        .append(diceArt[1]).append("\n")   // Empty line
+                        .append(diceArt[6]).append("\n");  // Three dots
+                break;
+            default:
+                throw new IllegalArgumentException("Invalid dice value: " + value);
+        }
+
+        dice.append(diceArt[7]);  // Bottom border
+        return dice.toString();
+    }
+
+    /**
      * Main entry point for the application.
      *
      * @param args command line arguments
@@ -135,13 +195,38 @@ public final class Application {
      */
     private static void displayGameState(final Game game) {
         System.out.println("\nRound " + game.getRound() + ":");
+
         for (Player player : game.getPlayers()) {
-            System.out.printf("%s - Position: %d, Balance: £%d%n",
+            System.out.println("\n" + player.getName() + "'s turn:");
+
+            // Get ASCII art for both dice using player's rolls
+            String dice1Art = getAsciiDie(player.getLastRoll1());
+            String dice2Art = getAsciiDie(player.getLastRoll2());
+
+            // Split dice art into lines
+            String[] dice1Lines = dice1Art.split("\n");
+            String[] dice2Lines = dice2Art.split("\n");
+
+            // Display dice side by side with total
+            for (int i = 0; i < dice1Lines.length; i++) {
+                System.out.print(dice1Lines[i] + "    ");
+                if (i < dice2Lines.length) {
+                    System.out.print(dice2Lines[i]);
+                    // Show total on the middle line
+                    if (i == 3) {
+                        System.out.print("    =  " + player.getTotalRoll());
+                    }
+                }
+                System.out.println();
+            }
+
+            System.out.printf("%s - Position: %d, Balance: £%d%n%n",
                     player.getName(),
                     player.getPosition(),
                     player.getBalance());
         }
     }
+
     /**
      * Displays the final winner(s) and player standings.
      *

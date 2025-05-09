@@ -14,31 +14,38 @@ public class Game {
      * Logger for recording events and messages in the Game class.
      */
     private static final Logger LOGGER = LogManager.getLogger(Game.class);
+
     /**
      * The game board containing all spaces and logic for movement and space interactions.
      */
     private final Board board;
+
     /**
      * List of players in the game. Used to track their turns, actions, and status.
      * The list is mutable, but the reference is final.
      */
     private final List<Player> players = new ArrayList<>();
+
     /**
      * First six-sided die used for rolling in the game.
      */
     private final Dice dice1 = new Dice(6);
+
     /**
      * Second six-sided die used for determining player movement and random events.
      */
     private final Dice dice2 = new Dice(6);
+
     /**
      * Index of the current player in the players list, used to track turn order.
      */
     private int currentPlayerIndex = 0;
+
     /**
      * Current round number, starting at 1 and incremented each turn.
      */
-    private int round = 1;
+    private int round = 0;
+
     /**
      * Maximum number of rounds before the game ends.
      * This is meant to be temporary
@@ -48,6 +55,10 @@ public class Game {
      * Tracks whether the game has ended, based on round limit or other conditions.
      */
     private boolean gameEnded = false;
+
+    private boolean shouldEndGame() {
+        return gameEnded || round > maxRounds || players.size() <= 1;
+    }
 
     /**
      * Creates a new game with the specified board and number of rounds.
@@ -85,17 +96,11 @@ public class Game {
      * @return true if the game continues; false if the game has ended
      */
     public boolean playRound() {
-        if (gameEnded || round > maxRounds || players.size() <= 1) {
+        if (shouldEndGame()) {
             endGame();
             return false;
         }
 
-        if (players.isEmpty()) {
-            endGame();
-            return false;
-        }
-
-        // Checks bankruptcy at start of round
         checkBankruptcy();
 
         if (players.isEmpty()) {
@@ -117,15 +122,18 @@ public class Game {
                 continue;
             }
 
+            // Roll dice and store in player
             int roll1 = dice1.roll();
             int roll2 = dice2.roll();
-            int totalRoll = roll1 + roll2;
+            currentPlayer.setLastRolls(roll1, roll2);
 
-            if (currentPlayer.move(totalRoll, board.getNumberOfSpaces())) {
+            // Use player's total roll for movement
+            if (currentPlayer.move(currentPlayer.getTotalRoll(), board.getNumberOfSpaces())) {
                 currentPlayer.passGo();
             }
 
-            board.getSpace(currentPlayer.getPosition()).landOn(currentPlayer, this, totalRoll);
+            // Use player's total roll for space effects
+            board.getSpace(currentPlayer.getPosition()).landOn(currentPlayer, this, currentPlayer.getTotalRoll());
 
             // Checks bankruptcy after each turn
             checkBankruptcy();
@@ -138,7 +146,7 @@ public class Game {
 
         round++;
 
-        if (round >= maxRounds || players.size() <= 1) {
+        if (shouldEndGame()) {
             endGame();
             return false;
         }
@@ -158,13 +166,11 @@ public class Game {
             return winners;
         }
 
-        // Find highest total assets among all players
         int maxAssets = players.stream()
                 .mapToInt(this::calculatePlayerAssets)
                 .max()
                 .orElse(0);
 
-        // Add all players who have the highest assets
         players.stream()
                 .filter(p -> calculatePlayerAssets(p) == maxAssets)
                 .forEach(winners::add);
@@ -255,7 +261,6 @@ public class Game {
      *
      * Also ensures the currentPlayerIndex remains valid after removals.
      */
-
     private void checkBankruptcy() {
         // Use iterator for safe removal
         Iterator<Player> iterator = players.iterator();
@@ -268,7 +273,6 @@ public class Game {
                 player.handleNegativeBalance();
             }
 
-            // Check for bankruptcy
             if (player.isBankrupt()) {
                 // if there are more than one player it removes the bankrupt player
                 if (players.size() > 1) {
