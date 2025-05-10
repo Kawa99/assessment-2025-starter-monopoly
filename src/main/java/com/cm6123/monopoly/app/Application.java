@@ -24,13 +24,14 @@ public final class Application {
     /**
      * Default number of rounds if not specified.
      */
-    // to-do: the game shouldn't end until there is a winner this is ignored for now until later stages
+    // TODO: why does the current implementation does not ask for the number of rounds? it always chooses 20 rounds
     private static final int DEFAULT_ROUNDS = 20;
     /**
      * Starting balance for each player.
      */
     private static final int STARTING_BALANCE = 1000;
 
+    // TODO: why hasn't this been used
     private Application() {
         // Private constructor to prevent instantiation
     }
@@ -114,6 +115,7 @@ public final class Application {
         // Get number of players
         int numPlayers = getNumberOfPlayers(scanner);
 
+        // TODO: why does the board get created here Shouldn't this be done in the game.java?
         // Create game
         Board board = new Board(boardSize);
         Game game = new Game(board, DEFAULT_ROUNDS);

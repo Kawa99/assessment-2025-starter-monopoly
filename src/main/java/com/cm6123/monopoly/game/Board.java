@@ -7,6 +7,8 @@ import com.cm6123.monopoly.game.spaces.Road;
 import com.cm6123.monopoly.game.spaces.Space;
 import com.cm6123.monopoly.game.spaces.Property;
 
+// TODO: Why is the CongestionZone code here and not in its own class?
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -44,6 +46,7 @@ public class Board {
      * @throws IllegalArgumentException if any position is invalid or not a Road
      * @return the created congestion zone
      */
+    // TODO: the entire logic is off, the congestion zone should be represented as letters in the board list
     public CongestionZone createCongestionZone(final String name, final Set<Integer> positions) {
         if (positions == null || positions.isEmpty()) {
             throw new IllegalArgumentException("Congestion zone must contain at least one position");

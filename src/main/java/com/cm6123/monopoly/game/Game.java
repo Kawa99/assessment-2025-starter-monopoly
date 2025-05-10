@@ -95,20 +95,30 @@ public class Game {
      *
      * @return true if the game continues; false if the game has ended
      */
+    // TODO: the logic is off
     public boolean playRound() {
         if (shouldEndGame()) {
             endGame();
             return false;
         }
 
+        // TODO: bankruptcy should be checked after a player has moved to a new position and they have to pay money
+        // TODO: checking bankruptcy is redundant here.
         checkBankruptcy();
 
+        // TODO: the game should end when there's one player left, it should't continue until everyone's bankrupt and kicked out of the game
+        // TODO: this is redundant, the checking if the there's one player left should also be done int he shouldEndGAme() method
         if (players.isEmpty()) {
             endGame();
             return false;
         }
 
+        // TODO: the players should have an isBankrupt attribute that is boolean.
         int initialPlayerCount = players.size();
+        // TODO: the for loop should not check if the players list is empty because no player is removed but only set to bankrupt, so the list size stays the same
+        // TODO: or I could make another list like a record of the players that is not affected by the bankrupt players being kicked out
+        // TODO: or maybe we don't need any of this, the for loop should compare i to the number of remaining players in the list and that's it.
+        // TODO: Shouldn't the indexies change on their own when an item or player is removed from the list? Do I have to manually update the indexies?
         for (int i = 0; i < initialPlayerCount && !players.isEmpty(); i++) {
             if (currentPlayerIndex >= players.size()) {
                 currentPlayerIndex = 0;
@@ -118,6 +128,7 @@ public class Game {
 
             if (currentPlayer.getTurnsToSkip() > 0) {
                 currentPlayer.decrementTurnsToSkip();
+                // TODO: what does the below line do?
                 currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
                 continue;
             }
@@ -128,6 +139,8 @@ public class Game {
             currentPlayer.setLastRolls(roll1, roll2);
 
             // Use player's total roll for movement
+            // TODO: if ((board.Size - player.currentPosition) + diceScore) > board.Size
+            // TODO: then player has passed Home space and should receive their $200
             if (currentPlayer.move(currentPlayer.getTotalRoll(), board.getNumberOfSpaces())) {
                 currentPlayer.passGo();
             }
@@ -159,13 +172,16 @@ public class Game {
      *
      * @return list of winning players
      */
+    // TODO: the logic is off
     public List<Player> getWinners() {
         List<Player> winners = new ArrayList<>();
 
+        // TODO: if there's no one left in the list, how can a winner be returned?
         if (players.isEmpty()) {
             return winners;
         }
 
+        // TODO: what does the below code even do?
         int maxAssets = players.stream()
                 .mapToInt(this::calculatePlayerAssets)
                 .max()
@@ -191,6 +207,8 @@ public class Game {
      *
      * @return the list of active players
      */
+    // TODO: this should be in the player class and called here when needed, but it's only used in the application class
+    // TODO: so it's not really needed here, only in the player class
     public List<Player> getPlayers() {
         return new ArrayList<>(players);
     }
@@ -200,6 +218,7 @@ public class Game {
      *
      * @return the game board
      */
+    // TODO: this was created but not used
     public Board getBoard() {
         return board;
     }
@@ -216,6 +235,7 @@ public class Game {
     /**
      * Ends the game and determines the winner(s).
      */
+    // TODO: shouldn't use logger, use print instead
     private void endGame() {
         gameEnded = true;
         LOGGER.info("Game ended after {} rounds", round);
@@ -228,6 +248,7 @@ public class Game {
      * @param property the property to purchase
      * @return true if purchase was successful
      */
+    // TODO: handling property purchasing should be in property class and only called here
     public boolean handlePropertyPurchase(final Player player, final Property property) {
         if (property.canBePurchasedBy(player)) {
             // Deduct purchase price
@@ -247,6 +268,7 @@ public class Game {
      * @param player the player whose assets are being calculated
      * @return the sum of the player's balance and total property value
      */
+    // TODO: this should be in the player class and only called here
     private int calculatePlayerAssets(final Player player) {
         return player.getBalance() + player.calculateTotalPropertyValue();
     }
