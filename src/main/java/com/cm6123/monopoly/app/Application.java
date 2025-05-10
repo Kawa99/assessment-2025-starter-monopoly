@@ -11,27 +11,29 @@ import java.util.List;
 import java.util.Scanner;
 
 public final class Application {
+
     /**
      * Logger for the {@code Application} class.
      * Used for logging events, debugging, and errors.
      * Configured via the application's logging settings.
      */
     private static final Logger LOGGER = LogManager.getLogger(Application.class);
+
     /**
      * Default board size if none is specified (typically 10–50).
      */
     private static final int DEFAULT_BOARD_SIZE = 16;
+
     /**
      * Default number of rounds if not specified.
      */
-    // TODO: why does the current implementation does not ask for the number of rounds? it always chooses 20 rounds
     private static final int DEFAULT_ROUNDS = 20;
+
     /**
      * Starting balance for each player.
      */
     private static final int STARTING_BALANCE = 1000;
 
-    // TODO: why hasn't this been used
     private Application() {
         // Private constructor to prevent instantiation
     }
@@ -115,7 +117,6 @@ public final class Application {
         // Get number of players
         int numPlayers = getNumberOfPlayers(scanner);
 
-        // TODO: why does the board get created here Shouldn't this be done in the game.java?
         // Create game
         Board board = new Board(boardSize);
         Game game = new Game(board, DEFAULT_ROUNDS);
@@ -201,9 +202,9 @@ public final class Application {
         for (Player player : game.getPlayers()) {
             System.out.println("\n" + player.getName() + "'s turn:");
 
-            // Get ASCII art for both dice using player's rolls
-            String dice1Art = getAsciiDie(player.getLastRoll1());
-            String dice2Art = getAsciiDie(player.getLastRoll2());
+            // Get ASCII art for both dice using player's specific rolls
+            String dice1Art = getAsciiDie(game.getLastRoll1(player));
+            String dice2Art = getAsciiDie(game.getLastRoll2(player));
 
             // Split dice art into lines
             String[] dice1Lines = dice1Art.split("\n");
@@ -216,7 +217,8 @@ public final class Application {
                     System.out.print(dice2Lines[i]);
                     // Show total on the middle line
                     if (i == 3) {
-                        System.out.print("    =  " + player.getTotalRoll());
+                        System.out.print("    =  "
+                                + (game.getLastRoll1(player) + game.getLastRoll2(player)));
                     }
                 }
                 System.out.println();

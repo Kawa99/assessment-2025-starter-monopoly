@@ -3,11 +3,11 @@ package com.cm6123.monopoly.game;
 import com.cm6123.monopoly.dice.Dice;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import com.cm6123.monopoly.game.spaces.Property;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Game {
     /**
@@ -56,9 +56,93 @@ public class Game {
      */
     private boolean gameEnded = false;
 
+    /**
+     * Maps players to their most recent roll of the first die.
+     */
+    private final Map<Player, Integer> lastRoll1Map = new HashMap<>();
+
+    /**
+     * Maps players to their most recent roll of the second die.
+     */
+    private final Map<Player, Integer> lastRoll2Map = new HashMap<>();
+
     private boolean shouldEndGame() {
         return gameEnded || round > maxRounds || players.size() <= 1;
     }
+
+    /**
+     * Rolls both dice for a player and records the results.
+     *
+     * @param player the player whose turn it is
+     * @return the sum of both dice rolls
+     */
+    private int rollDice(final Player player) {
+        int roll1 = dice1.roll();
+        int roll2 = dice2.roll();
+        lastRoll1Map.put(player, roll1);
+        lastRoll2Map.put(player, roll2);
+        return roll1 + roll2;
+    }
+
+    /**
+     * Gets the value of the first die from the player's most recent roll.
+     *
+     * @param player the player whose roll to retrieve
+     * @return the value of the first die, or 0 if the player hasn't rolled
+     */
+    public int getLastRoll1(final Player player) {
+        return lastRoll1Map.getOrDefault(player, 0);
+    }
+
+    /**
+     * Gets the value of the second die from the player's most recent roll.
+     *
+     * @param player the player whose roll to retrieve
+     * @return the value of the second die, or 0 if the player hasn't rolled
+     */
+    public int getLastRoll2(final Player player) {
+        return lastRoll2Map.getOrDefault(player, 0);
+    }
+
+    /**
+     * Executes a single round of the game where each player takes their turn.
+     * A turn consists of rolling dice, moving, and potentially collecting wages
+     * when passing Home.
+     *
+     * @return true if the game should continue, false if the game has ended
+     */
+    public boolean playRound() {
+
+        if (players.size() < 2) {
+            throw new IllegalStateException("Game requires at least 2 players to start");
+        }
+
+        for (int i = 0; i < players.size(); i++) {
+            Player currentPlayer = players.get(currentPlayerIndex);
+
+            // Roll dice and move player
+            int totalRoll = rollDice(currentPlayer);  // Pass the player
+
+            if (currentPlayer.move(totalRoll, board.getBoardSize())) {
+                currentPlayer.passGo();
+            } else if (currentPlayer.getPosition() == 0) {
+                currentPlayer.passGo();
+            }
+
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        }
+
+        round++;
+
+        if (shouldEndGame()) {
+            endGame();
+            return false;
+        }
+
+        return true;
+    }
+
+
 
     /**
      * Creates a new game with the specified board and number of rounds.
@@ -86,113 +170,36 @@ public class Game {
     }
 
     /**
-     * Executes a single round of the game.
-     *
-     * Handles turn order, dice rolls, movement, space effects, skipped turns,
-     * and checks for bankruptcy before and after each turn.
-     * The game ends if the maximum round count is reached,
-     * only one player remains, or all players are bankrupt.
-     *
-     * @return true if the game continues; false if the game has ended
-     */
-    // TODO: the logic is off
-    public boolean playRound() {
-        if (shouldEndGame()) {
-            endGame();
-            return false;
-        }
-
-        // TODO: bankruptcy should be checked after a player has moved to a new position and they have to pay money
-        // TODO: checking bankruptcy is redundant here.
-        checkBankruptcy();
-
-        // TODO: the game should end when there's one player left, it should't continue until everyone's bankrupt and kicked out of the game
-        // TODO: this is redundant, the checking if the there's one player left should also be done int he shouldEndGAme() method
-        if (players.isEmpty()) {
-            endGame();
-            return false;
-        }
-
-        // TODO: the players should have an isBankrupt attribute that is boolean.
-        int initialPlayerCount = players.size();
-        // TODO: the for loop should not check if the players list is empty because no player is removed but only set to bankrupt, so the list size stays the same
-        // TODO: or I could make another list like a record of the players that is not affected by the bankrupt players being kicked out
-        // TODO: or maybe we don't need any of this, the for loop should compare i to the number of remaining players in the list and that's it.
-        // TODO: Shouldn't the indexies change on their own when an item or player is removed from the list? Do I have to manually update the indexies?
-        for (int i = 0; i < initialPlayerCount && !players.isEmpty(); i++) {
-            if (currentPlayerIndex >= players.size()) {
-                currentPlayerIndex = 0;
-            }
-
-            Player currentPlayer = players.get(currentPlayerIndex);
-
-            if (currentPlayer.getTurnsToSkip() > 0) {
-                currentPlayer.decrementTurnsToSkip();
-                // TODO: what does the below line do?
-                currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
-                continue;
-            }
-
-            // Roll dice and store in player
-            int roll1 = dice1.roll();
-            int roll2 = dice2.roll();
-            currentPlayer.setLastRolls(roll1, roll2);
-
-            // Use player's total roll for movement
-            // TODO: if ((board.Size - player.currentPosition) + diceScore) > board.Size
-            // TODO: then player has passed Home space and should receive their $200
-            if (currentPlayer.move(currentPlayer.getTotalRoll(), board.getNumberOfSpaces())) {
-                currentPlayer.passGo();
-            }
-
-            // Use player's total roll for space effects
-            board.getSpace(currentPlayer.getPosition()).landOn(currentPlayer, this, currentPlayer.getTotalRoll());
-
-            // Checks bankruptcy after each turn
-            checkBankruptcy();
-
-            // Only increments if the current player wasn't removed
-            if (players.contains(currentPlayer)) {
-                currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
-            }
-        }
-
-        round++;
-
-        if (shouldEndGame()) {
-            endGame();
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
      * Gets the winners of the game (handles ties).
+     * For Stage 1, winners are determined solely by their cash balance,
+     * as there are no properties or other assets to consider.
      *
-     * @return list of winning players
+     * @return list of winning players (multiple in case of a tie)
      */
-    // TODO: the logic is off
     public List<Player> getWinners() {
         List<Player> winners = new ArrayList<>();
 
-        // TODO: if there's no one left in the list, how can a winner be returned?
+        // If no players, return empty list
         if (players.isEmpty()) {
             return winners;
         }
 
-        // TODO: what does the below code even do?
-        int maxAssets = players.stream()
-                .mapToInt(this::calculatePlayerAssets)
+        // Find highest balance among all players
+        int maxBalance = players.stream()
+                .mapToInt(Player::getBalance)
                 .max()
                 .orElse(0);
 
-        players.stream()
-                .filter(p -> calculatePlayerAssets(p) == maxAssets)
-                .forEach(winners::add);
+        // Add all players with the highest balance (handles ties)
+        for (Player player : players) {
+            if (player.getBalance() == maxBalance) {
+                winners.add(player);
+            }
+        }
 
         return winners;
     }
+
     /**
      * Gets the current round number.
      *
@@ -207,8 +214,6 @@ public class Game {
      *
      * @return the list of active players
      */
-    // TODO: this should be in the player class and called here when needed, but it's only used in the application class
-    // TODO: so it's not really needed here, only in the player class
     public List<Player> getPlayers() {
         return new ArrayList<>(players);
     }
@@ -218,7 +223,6 @@ public class Game {
      *
      * @return the game board
      */
-    // TODO: this was created but not used
     public Board getBoard() {
         return board;
     }
@@ -235,80 +239,8 @@ public class Game {
     /**
      * Ends the game and determines the winner(s).
      */
-    // TODO: shouldn't use logger, use print instead
     private void endGame() {
         gameEnded = true;
         LOGGER.info("Game ended after {} rounds", round);
-    }
-
-    /**
-     * Handles a player's attempt to purchase a property.
-     *
-     * @param player the player attempting to purchase
-     * @param property the property to purchase
-     * @return true if purchase was successful
-     */
-    // TODO: handling property purchasing should be in property class and only called here
-    public boolean handlePropertyPurchase(final Player player, final Property property) {
-        if (property.canBePurchasedBy(player)) {
-            // Deduct purchase price
-            player.setBalance(player.getBalance() - property.getPurchasePrice());
-            // Set ownership
-            property.setOwner(player);
-            // Add to player's portfolio
-            player.addProperty(property);
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * Calculates the total assets of a player, including their balance and property value.
-     *
-     * @param player the player whose assets are being calculated
-     * @return the sum of the player's balance and total property value
-     */
-    // TODO: this should be in the player class and only called here
-    private int calculatePlayerAssets(final Player player) {
-        return player.getBalance() + player.calculateTotalPropertyValue();
-    }
-
-    /**
-     * Checks all players for bankruptcy and removes those who are bankrupt.
-     *
-     * If a player's balance is negative, it attempts to recover by selling properties.
-     * If recovery fails and the player is bankrupt:
-     * - They are removed from the game if multiple players remain.
-     * - If only one player remains and is bankrupt, the game ends with no winner.
-     *
-     * Also ensures the currentPlayerIndex remains valid after removals.
-     */
-    private void checkBankruptcy() {
-        // Use iterator for safe removal
-        Iterator<Player> iterator = players.iterator();
-
-        while (iterator.hasNext()) {
-            Player player = iterator.next();
-
-            // First handle negative balance
-            if (player.getBalance() < 0) {
-                player.handleNegativeBalance();
-            }
-
-            if (player.isBankrupt()) {
-                // if there are more than one player it removes the bankrupt player
-                if (players.size() > 1) {
-                    iterator.remove();
-                } else {
-                    // For single player games, ends the game
-                    endGame();
-                }
-            }
-        }
-
-        // Adjust currentPlayerIndex if needed
-        if (!players.isEmpty() && currentPlayerIndex >= players.size()) {
-            currentPlayerIndex = 0;
-        }
     }
 }

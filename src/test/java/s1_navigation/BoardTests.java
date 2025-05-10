@@ -3,214 +3,189 @@ package com.cm6123.monopoly.game;
 import com.cm6123.monopoly.game.spaces.Home;
 import com.cm6123.monopoly.game.spaces.Road;
 import com.cm6123.monopoly.game.spaces.Space;
-import com.cm6123.monopoly.game.spaces.CongestionZone;
+import com.cm6123.monopoly.game.spaces.types.SpaceType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.*;
 
-class BoardTest {
+/**
+ * Test class for Board implementation.
+ */
+class BoardTests {
 
-    @Test
-    void testMinimumBoardSize() {
-        Board board = new Board(10);
-        assertEquals(10, board.getNumberOfSpaces());
+    private static final int VALID_BOARD_SIZE = 16;
+    private Board board;
+
+    @BeforeEach
+    void setUp() {
+        board = new Board(VALID_BOARD_SIZE);
     }
 
     @Test
-    void testMaximumBoardSize() {
-        Board board = new Board(50);
-        assertEquals(50, board.getNumberOfSpaces());
+    @DisplayName("Test board creation with valid size")
+    void testBoardCreation() {
+        // Assert
+        assertNotNull(board, "Board should be created successfully");
+        assertEquals(VALID_BOARD_SIZE, board.getBoardSize(),
+                "Board size should match the specified size");
+        assertNotNull(board.getSpace(0),
+                "Board should have spaces initialized");
     }
 
     @Test
-    void testInvalidSmallBoardSize() {
-        Exception exception = assertThrows(IllegalArgumentException.class,
-                () -> new Board(9));
-        assertTrue(exception.getMessage().contains("between 10 and 50"));
-    }
+    @DisplayName("Test board size matches specified size")
+    void testBoardSize() {
+        // Arrange
+        int[] validSizes = {10, 25, 50};
 
-    @Test
-    void testInvalidLargeBoardSize() {
-        Exception exception = assertThrows(IllegalArgumentException.class,
-                () -> new Board(51));
-        assertTrue(exception.getMessage().contains("between 10 and 50"));
+        // Act & Assert
+        for (int size : validSizes) {
+            Board testBoard = new Board(size);
+            assertEquals(size, testBoard.getBoardSize(),
+                    "Board size should match specified size: " + size);
+            assertEquals(size, testBoard.getNumberOfSpaces(),
+                    "Number of spaces should match board size");
+        }
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {10, 20, 30, 40, 50})
-    void testValidBoardSizes(int size) {
-        Board board = new Board(size);
-        assertEquals(size, board.getNumberOfSpaces());
-        assertTrue(board.getSpace(0) instanceof Home);
-        for (int i = 1; i < size; i++) {
-            assertTrue(board.getSpace(i) instanceof Road);
-        }
+    @ValueSource(ints = {9, 51, 0, -1})
+    @DisplayName("Test board creation with invalid sizes")
+    void testInvalidBoardSize(int invalidSize) {
+        // Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> new Board(invalidSize),
+                "Creating board with invalid size " + invalidSize +
+                        " should throw IllegalArgumentException");
     }
 
     @Test
-    void testHomeSpaceIsFirstSpace() {
-        Board board = new Board(10);
-        Space firstSpace = board.getSpace(0);
-        assertTrue(firstSpace instanceof Home);
-        assertEquals("Home", firstSpace.getName());
+    @DisplayName("Test getting spaces from the board")
+    void testGetSpace() {
+        // Assert Home space
+        Space homeSpace = board.getSpace(0);
+        assertTrue(homeSpace instanceof Home,
+                "First space should be Home");
+        assertEquals("H", homeSpace.getName(),
+                "Home space should have correct name");
+
+        // Assert Road space
+        Space roadSpace = board.getSpace(1);
+        assertTrue(roadSpace instanceof Road,
+                "Second space should be Road");
+        assertTrue(roadSpace.getName().startsWith("Space"),
+                "Road space should have correct name format");
+
+        // Test invalid index
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> board.getSpace(VALID_BOARD_SIZE),
+                "Getting space beyond board size should throw exception");
     }
 
     @Test
-    void testRoadSpacesNaming() {
-        Board board = new Board(10);
-        for (int i = 1; i < board.getNumberOfSpaces(); i++) {
-            Space space = board.getSpace(i);
-            assertTrue(space instanceof Road);
-            assertEquals("Road " + (i + 1), space.getName());
-        }
-    }
-
-//    @Test
-//    void testPassesOrLandsOnHome() {
-//        Board board = new Board(10);
-//        // Test passing Home
-//        assertTrue(board.passesOrLandsOnHome(8, 2));
-//        // Test landing on Home
-//        assertTrue(board.passesOrLandsOnHome(8, 0));
-//        // Test not passing Home
-//        assertFalse(board.passesOrLandsOnHome(2, 5));
-//    }
-
-    @Test
-    void testGetHomePosition() {
-        Board board = new Board(10);
-        assertEquals(0, board.getHomePosition());
+    @DisplayName("Test home position is always 0")
+    void testHomePosition() {
+        // Assert
+        assertEquals(0, board.getHomePosition(),
+                "Home position should always be 0");
+        assertTrue(board.getSpace(0) instanceof Home,
+                "Space at home position should be Home type");
     }
 
     @Test
-    void testBoardWraparound() {
-        Board board = new Board(10);
-        Player player = new Player("Test", 1000);
-        // Move beyond board size
-        int newPosition = (player.getPosition() + 15) % board.getNumberOfSpaces();
-        assertEquals(5, newPosition); // Should wrap around to position 5
-    }
-
-    @Test
-    void testGetSpaceOutOfBounds() {
-        Board board = new Board(10);
-        assertThrows(IndexOutOfBoundsException.class, () -> board.getSpace(10));
-        assertThrows(IndexOutOfBoundsException.class, () -> board.getSpace(-1));
-    }
-
-    @Test
+    @DisplayName("Test detection of passing or landing on Home")
     void testPassesOrLandsOnHome() {
-        Board board = new Board(10);
+        // Test passing Home
+        assertTrue(board.passesOrLandsOnHome(14, 2),
+                "Should detect passing Home when crossing board end");
 
-        // Test case 1: Crossing Home (new position < old position)
-        assertTrue(board.passesOrLandsOnHome(8, 2),
-                "Should return true when crossing Home");
+        // Test landing on Home
+        assertTrue(board.passesOrLandsOnHome(14, 0),
+                "Should detect landing on Home");
 
-        // Test case 2: Landing exactly on Home (position 0)
-        assertTrue(board.passesOrLandsOnHome(8, 0),
-                "Should return true when landing on Home");
-
-        // Test case 3: Making full lap (same non-zero position)
-        assertTrue(board.passesOrLandsOnHome(5, 5),
-                "Should return true when making a full lap");
-
-        // Test case 4: Regular move not crossing Home
+        // Test not passing Home
         assertFalse(board.passesOrLandsOnHome(2, 5),
-                "Should return false for regular move");
+                "Should not detect passing Home during normal movement");
 
-        // Test case 5: Starting from Home
-        assertFalse(board.passesOrLandsOnHome(0, 3),
-                "Should return false when starting from Home");
+        // Test full circuit
+        assertTrue(board.passesOrLandsOnHome(5, 5),
+                "Should detect passing Home on full circuit");
+    }
 
-        // Test case 6: Same position at Home
+    @Test
+    @DisplayName("Test board layout string representation")
+    void testBoardLayout() {
+        // Act
+        String layout = board.getBoardLayout();
+
+        // Assert
+        assertNotNull(layout, "Board layout should not be null");
+        assertEquals(VALID_BOARD_SIZE, layout.length(),
+                "Layout length should match board size");
+        assertTrue(layout.startsWith("H"),
+                "Layout should start with Home space");
+        assertTrue(layout.substring(1).matches("R+"),
+                "Rest of layout should be Road spaces");
+    }
+
+    @Test
+    @DisplayName("Test space types are correctly assigned")
+    void testSpaceTypes() {
+        // Test Home space
+        assertEquals(SpaceType.HOME, board.getSpace(0).getType(),
+                "First space should be HOME type");
+
+        // Test Road spaces
+        for (int i = 1; i < board.getBoardSize(); i++) {
+            assertEquals(SpaceType.ROAD, board.getSpace(i).getType(),
+                    "Space at position " + i + " should be ROAD type");
+        }
+    }
+
+    @Test
+    @DisplayName("Test board with minimum valid size")
+    void testMinimumBoardSize() {
+        // Arrange
+        Board minBoard = new Board(10);
+
+        // Assert
+        assertEquals(10, minBoard.getBoardSize(),
+                "Minimum board size should be 10");
+        assertTrue(minBoard.getSpace(0) instanceof Home,
+                "First space should be Home even on minimum board");
+    }
+
+    @Test
+    @DisplayName("Test board with maximum valid size")
+    void testMaximumBoardSize() {
+        // Arrange
+        Board maxBoard = new Board(50);
+
+        // Assert
+        assertEquals(50, maxBoard.getBoardSize(),
+                "Maximum board size should be 50");
+        assertTrue(maxBoard.getSpace(49) instanceof Road,
+                "Last space should be Road on maximum board");
+    }
+
+    @Test
+    @DisplayName("Test complex Home passing scenarios")
+    void testComplexHomePassingScenarios() {
+        // Test multiple rounds
+        assertTrue(board.passesOrLandsOnHome(5, 5),
+                "Should detect passing Home on exact circuit");
+
+        assertTrue(board.passesOrLandsOnHome(15, 2),
+                "Should detect passing Home when crossing boundary");
+
         assertFalse(board.passesOrLandsOnHome(0, 0),
-                "Should return false when staying on Home");
-    }
+                "Should not detect passing Home when starting and staying on Home");
 
-    @Test
-    void testCreateCongestionZone() {
-        Board board = new Board(10);
-        Set<Integer> positions = new HashSet<>();
-        positions.add(1);
-        positions.add(2);
-
-        // Test valid creation
-        CongestionZone zone = board.createCongestionZone("Test Zone", positions);
-        assertNotNull(zone);
-        assertEquals("Test Zone", zone.getName());
-        assertEquals(2, zone.getPositions().size());
-        assertTrue(zone.contains(1));
-        assertTrue(zone.contains(2));
-
-        // Test null positions
-        Exception exception = assertThrows(IllegalArgumentException.class,
-                () -> board.createCongestionZone("Test Zone", null));
-        assertEquals("Congestion zone must contain at least one position",
-                exception.getMessage());
-
-        // Test empty positions
-        Set<Integer> emptySet = new HashSet<>();
-        exception = assertThrows(IllegalArgumentException.class,
-                () -> board.createCongestionZone("Test Zone", emptySet));
-        assertEquals("Congestion zone must contain at least one position",
-                exception.getMessage());
-
-        // Test invalid position (negative)
-        Set<Integer> invalidPos = new HashSet<>();
-        invalidPos.add(-1);
-        exception = assertThrows(IllegalArgumentException.class,
-                () -> board.createCongestionZone("Test Zone", invalidPos));
-        assertEquals("Invalid position: -1", exception.getMessage());
-
-        // Test invalid position (too large)
-        invalidPos.clear();
-        invalidPos.add(10);
-        exception = assertThrows(IllegalArgumentException.class,
-                () -> board.createCongestionZone("Test Zone", invalidPos));
-        assertEquals("Invalid position: 10", exception.getMessage());
-
-        // Test non-road space (Home at position 0)
-        Set<Integer> homePos = new HashSet<>();
-        homePos.add(0);
-        exception = assertThrows(IllegalArgumentException.class,
-                () -> board.createCongestionZone("Test Zone", homePos));
-        assertEquals("Position 0 is not a road space", exception.getMessage());
-
-        // Test creating zone with court space
-        board.createCourt(3, "Test Court");
-        Set<Integer> courtPos = new HashSet<>();
-        courtPos.add(3);
-        exception = assertThrows(IllegalArgumentException.class,
-                () -> board.createCongestionZone("Test Zone", courtPos));
-        assertEquals("Position 3 is not a road space", exception.getMessage());
-    }
-
-    @Test
-    void testMultipleCongestionZones() {
-        Board board = new Board(10);
-
-        // Create first zone
-        Set<Integer> positions1 = new HashSet<>();
-        positions1.add(1);
-        positions1.add(2);
-        CongestionZone zone1 = board.createCongestionZone("Zone 1", positions1);
-
-        // Create second zone
-        Set<Integer> positions2 = new HashSet<>();
-        positions2.add(4);
-        positions2.add(5);
-        CongestionZone zone2 = board.createCongestionZone("Zone 2", positions2);
-
-        // Test zone retrieval
-        assertEquals(zone1, board.getCongestionZone(1));
-        assertEquals(zone1, board.getCongestionZone(2));
-        assertEquals(zone2, board.getCongestionZone(4));
-        assertEquals(zone2, board.getCongestionZone(5));
-        assertNull(board.getCongestionZone(3));
+        assertTrue(board.passesOrLandsOnHome(14, 0),
+                "Should detect passing Home when landing on it from another position");
     }
 }

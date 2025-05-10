@@ -2,33 +2,31 @@ package com.cm6123.monopoly.game.spaces;
 
 import com.cm6123.monopoly.game.Game;
 import com.cm6123.monopoly.game.Player;
+import com.cm6123.monopoly.game.spaces.types.SpaceType;
 
+/**
+ * Represents a basic road space with no special actions.
+ */
 public class Road extends Space {
-
     /**
-     * Creates a Road space with the given name.
+     * Creates a new Road space.
      *
-     * @param name the road's name (must not be null or blank)
-     * @throws IllegalArgumentException if the name is invalid
+     * @param name the name of the space
      */
     public Road(final String name) {
-        super(name);
+        super(name, SpaceType.ROAD);
     }
 
     /**
-     * Called when a player lands on a Road space.
-     * Applies a congestion fine if the space is within a congestion zone.
+     * Handles what happens when a player lands on a Road.
+     * For Stage 1, nothing happens on road spaces.
      *
-     * @param player the player landing on the space
-     * @param game the current game state
-     * @param diceRoll the dice roll that led to this move
+     * @param player the player who landed on the space
+     * @param game the current game instance
+     * @param diceRoll not used for road spaces
      */
     @Override
     public void landOn(final Player player, final Game game, final int diceRoll) {
-        CongestionZone zone = game.getBoard().getCongestionZone(player.getPosition());
-        if (zone != null) {
-            int fine = zone.calculateFine(diceRoll);
-            player.setBalance(player.getBalance() - fine);
-        }
+        // Do nothing - roads have no effect in Stage 1
     }
 }
