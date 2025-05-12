@@ -83,11 +83,16 @@ public class Board {
     /**
      * Gets the space at the specified position.
      *
-     * @param position the position of the space to get
+     * @param position the position of the space to get (0-based index)
      * @return the Space at the specified position
      * @throws IndexOutOfBoundsException if the position is invalid
      */
     public Space getSpace(final int position) {
+        if (position < 0 || position >= spaces.size()) {
+            throw new IllegalArgumentException(
+                    "Position " + position + " is out of bounds (board size: " + spaces.size() + ")"
+            );
+        }
         return spaces.get(position);
     }
 
@@ -107,6 +112,17 @@ public class Board {
      */
     public int getHomePosition() {
         return 0;
+    }
+
+    /**
+     * Gets an unmodifiable view of all spaces on the board.
+     * This prevents external code from modifying the board's spaces
+     * while still allowing read access.
+     *
+     * @return unmodifiable list of spaces
+     */
+    public List<Space> getSpaces() {
+        return List.copyOf(spaces);  // Returns an unmodifiable copy
     }
 
     /**

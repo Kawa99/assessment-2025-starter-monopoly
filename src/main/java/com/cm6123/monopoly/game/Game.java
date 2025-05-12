@@ -126,11 +126,12 @@ public class Game {
 
             if (currentPlayer.move(totalRoll, board.getBoardSize())) {
                 currentPlayer.passGo();
-            } else if (currentPlayer.getPosition() == 0) {
+            } else if (currentPlayer.getPosition() == 1) {
                 currentPlayer.passGo();
             }
 
-            Space landedSpace = board.getSpace(currentPlayer.getPosition());
+            int spaceIndex = currentPlayer.getPosition() - 1;
+            Space landedSpace = board.getSpace(spaceIndex);
             landedSpace.landOn(currentPlayer, this, totalRoll);
 
             currentPlayerIndex = (currentPlayerIndex + 1) % players.size();

@@ -80,8 +80,8 @@ class BoardTests {
         assertTrue(roadSpace.getName().startsWith("Space"),
                 "Road space should have correct name format");
 
-        // Test invalid index
-        assertThrows(IndexOutOfBoundsException.class,
+        // Test invalid index - changed to match Board's exception type
+        assertThrows(IllegalArgumentException.class,
                 () -> board.getSpace(VALID_BOARD_SIZE),
                 "Getting space beyond board size should throw exception");
     }
@@ -128,8 +128,10 @@ class BoardTests {
                 "Layout length should match board size");
         assertTrue(layout.startsWith("H"),
                 "Layout should start with Home space");
-        assertTrue(layout.substring(1).matches("R+"),
-                "Rest of layout should be Road spaces");
+
+        // Updated to account for congestion zones
+        assertTrue(layout.matches("H[RZ]+"),
+                "Layout should contain only Home (H), Road (R), and Congestion Zone (Z) spaces");
     }
 
     @Test
@@ -139,10 +141,17 @@ class BoardTests {
         assertEquals(SpaceType.HOME, board.getSpace(0).getType(),
                 "First space should be HOME type");
 
-        // Test Road spaces
-        for (int i = 1; i < board.getBoardSize(); i++) {
-            assertEquals(SpaceType.ROAD, board.getSpace(i).getType(),
-                    "Space at position " + i + " should be ROAD type");
+        // Test space types match the board layout pattern
+        String layout = board.getBoardLayout();
+        for (int i = 0; i < board.getBoardSize(); i++) {
+            SpaceType expectedType = switch (layout.charAt(i)) {
+                case 'H' -> SpaceType.HOME;
+                case 'R' -> SpaceType.ROAD;
+                case 'Z' -> SpaceType.CONGESTION_ZONE;
+                default -> throw new IllegalStateException("Unexpected space type");
+            };
+            assertEquals(expectedType, board.getSpace(i).getType(),
+                    "Space at position " + i + " should match layout type");
         }
     }
 

@@ -5,6 +5,12 @@ import com.cm6123.monopoly.game.Player;
 import com.cm6123.monopoly.game.spaces.types.SpaceType;
 import java.util.List;
 
+
+/**
+ * Represents a congestion zone on the board where players pay a fine
+ * based on their dice roll when landing on it.
+ * Also includes logic to dynamically place congestion zones on the board.
+ */
 public class CongestionZone extends Space {
     /**
      * Multiplier for congestion charge calculation.
@@ -31,8 +37,8 @@ public class CongestionZone extends Space {
     }
 
     /**
-     * Handles what happens when a player lands on a Congestion Zone.
-     * Player pays a fine based on their dice roll.
+     * Applies a congestion fine when a player lands on this space.
+     * The fine is calculated as diceRoll × CHARGE_MULTIPLIER.
      *
      * @param player the player who landed on the space
      * @param game the current game instance
@@ -45,12 +51,25 @@ public class CongestionZone extends Space {
     }
 
     /**
-     * Configuration for congestion zones on the board.
+     * Calculates and stores congestion zone placement details
+     * based on the board size.
      */
     public static class ZoneConfig {
+        /**
+         * Total number of congestion zones to be placed on the board.
+         */
         private final int numberOfZones;
+
+        /**
+         * Number of consecutive spaces that make up each congestion zone.
+         */
         private final int spacesPerZone;
+
+        /**
+         * Starting board positions for each congestion zone.
+         */
         private final int[] zoneStartPositions;
+
 
         /**
          * Creates zone configuration based on board size.
@@ -86,18 +105,33 @@ public class CongestionZone extends Space {
             return positions;
         }
 
-        // Getters
+        /**
+         * Returns the total number of congestion zones.
+         *
+         * @return number of zones
+         */
         public int getNumberOfZones() {
             return numberOfZones;
         }
 
+        /**
+         * Returns how many spaces each congestion zone covers.
+         *
+         * @return number of spaces per zone
+         */
         public int getSpacesPerZone() {
             return spacesPerZone;
         }
 
+        /**
+         * Returns the starting positions of all congestion zones.
+         *
+         * @return array of starting indexes
+         */
         public int[] getZoneStartPositions() {
             return zoneStartPositions.clone();
         }
+
     }
 
     /**
@@ -123,4 +157,5 @@ public class CongestionZone extends Space {
             }
         }
     }
+
 }
