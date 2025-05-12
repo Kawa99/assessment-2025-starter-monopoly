@@ -12,7 +12,12 @@ public enum SpaceType {
     /**
      * Basic space with no special actions (default type for most spaces).
      */
-    ROAD('R');
+    ROAD('R'),
+
+    /**
+     * Space to represent Congestion Zones (placed with specific rules).
+     */
+    CONGESTION_ZONE('Z');
 
     /**
      * Symbol used to represent this space type in the board visualization.

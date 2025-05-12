@@ -60,7 +60,6 @@ public class Player {
 
     /**
      * Moves the player by the specified number of spaces.
-     * Note: Position 1 is Home (at index 0), so we adjust for this offset.
      *
      * @param spaces the number of spaces to move
      * @param boardSize the total number of spaces on the board
@@ -69,10 +68,15 @@ public class Player {
     public boolean move(final int spaces, final int boardSize) {
         int oldPosition = position;
 
-        // Position is 1-based (Home is position 1), but array is 0-based
         position = (position + spaces) % boardSize;
 
-        return position < oldPosition || spaces >= boardSize;
+        // Return true if either:
+        // 1. New position is less than old position (wrapped around)
+        // 2. Total movement was >= board size (complete lap)
+        // 3. Landed exactly on Home (position 0) but didn't start there
+        return position < oldPosition
+                || spaces >= boardSize
+                || (position == 0 && oldPosition != 0);
     }
 
     /**
@@ -81,9 +85,8 @@ public class Player {
      * @return the current position (1 is Home)
      */
     public int getPosition() {
-        return position + 1;  // Convert from 0-based to 1-based
+        return position + 1;
     }
-
     /**
      * Sets the player's position on the board (1-based).
      *
@@ -91,9 +94,9 @@ public class Player {
      */
     public void setPosition(final int newPosition) {
         if (newPosition < 1) {
-            throw new IllegalArgumentException("Position must be at least 1 (Home)");
+            throw new IllegalArgumentException("Position must be non-negative");
         }
-        this.position = newPosition - 1;  // Convert from 1-based to 0-based for internal storage
+        this.position = newPosition - 1;
     }
 
     /**

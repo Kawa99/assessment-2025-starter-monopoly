@@ -3,6 +3,7 @@ package com.cm6123.monopoly.game;
 import com.cm6123.monopoly.game.spaces.Home;
 import com.cm6123.monopoly.game.spaces.Space;
 import com.cm6123.monopoly.game.spaces.Road;
+import com.cm6123.monopoly.game.spaces.CongestionZone;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,9 @@ public class Board {
         for (int i = 1; i < boardSize; i++) {  // Use boardSize field
             newSpaces.add(new Road("Space " + i));
         }
+
+        // Add congestion zones
+        CongestionZone.placeCongestionZones(newSpaces, boardSize);
 
         return newSpaces;
     }

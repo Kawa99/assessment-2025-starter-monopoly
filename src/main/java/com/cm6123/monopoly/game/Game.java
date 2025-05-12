@@ -1,6 +1,7 @@
 package com.cm6123.monopoly.game;
 
 import com.cm6123.monopoly.dice.Dice;
+import com.cm6123.monopoly.game.spaces.Space;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -128,6 +129,9 @@ public class Game {
             } else if (currentPlayer.getPosition() == 0) {
                 currentPlayer.passGo();
             }
+
+            Space landedSpace = board.getSpace(currentPlayer.getPosition());
+            landedSpace.landOn(currentPlayer, this, totalRoll);
 
             currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
         }

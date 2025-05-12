@@ -210,6 +210,11 @@ public final class Application {
             String[] dice1Lines = dice1Art.split("\n");
             String[] dice2Lines = dice2Art.split("\n");
 
+            // Add board visualization at the start of each round
+            System.out.println("\nBoard Layout:");
+            System.out.println(game.getBoard().getBoardLayout());  // Shows H,R,P,C,Z layout
+            System.out.println();  // Empty line for spacing
+
             // Display dice side by side with total
             for (int i = 0; i < dice1Lines.length; i++) {
                 System.out.print(dice1Lines[i] + "    ");
