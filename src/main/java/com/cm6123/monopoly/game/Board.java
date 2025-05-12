@@ -4,6 +4,7 @@ import com.cm6123.monopoly.game.spaces.Home;
 import com.cm6123.monopoly.game.spaces.Space;
 import com.cm6123.monopoly.game.spaces.Road;
 import com.cm6123.monopoly.game.spaces.CongestionZone;
+import com.cm6123.monopoly.game.spaces.Court;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,9 @@ public class Board {
 
         // Add congestion zones
         CongestionZone.placeCongestionZones(newSpaces, boardSize);
+
+        // Add courts after congestion zones
+        Court.placeCourtSpaces(newSpaces, boardSize);
 
         return newSpaces;
     }

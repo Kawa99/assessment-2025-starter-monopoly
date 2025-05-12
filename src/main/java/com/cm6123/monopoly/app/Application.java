@@ -200,7 +200,11 @@ public final class Application {
         System.out.println("\nRound " + game.getRound() + ":");
 
         for (Player player : game.getPlayers()) {
-            System.out.println("\n" + player.getName() + "'s turn:");
+            // Gets the jury service status
+            String juryStatus = game.getJuryServiceStatus(player);
+
+            // this shows the player name and jury status if applicable
+            System.out.println("\n" + player.getName() + "'s turn" + juryStatus + ":");
 
             // Get ASCII art for both dice using player's specific rolls
             String dice1Art = getAsciiDie(game.getLastRoll1(player));
@@ -229,10 +233,20 @@ public final class Application {
                 System.out.println();
             }
 
-            System.out.printf("%s - Position: %d, Balance: £%d%n%n",
-                    player.getName(),
-                    player.getPosition(),
-                    player.getBalance());
+            // this displays the player status with position, balance, and any special states
+            if (game.isInJuryService(player)) {
+                System.out.printf("%s - Position: %d, Balance: £%d (Jury Service - %d turn%s remaining)%n%n",
+                        player.getName(),
+                        player.getPosition(),
+                        player.getBalance(),
+                        game.getJuryServiceTurnsRemaining(player),
+                        game.getJuryServiceTurnsRemaining(player) == 1 ? "" : "s");
+            } else {
+                System.out.printf("%s - Position: %d, Balance: £%d%n%n",
+                        player.getName(),
+                        player.getPosition(),
+                        player.getBalance());
+            }
         }
     }
 

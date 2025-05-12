@@ -17,7 +17,12 @@ public enum SpaceType {
     /**
      * Space to represent Congestion Zones (placed with specific rules).
      */
-    CONGESTION_ZONE('Z');
+    CONGESTION_ZONE('Z'),
+
+    /**
+     * Space representing a Court where players must do Jury Service.
+     */
+    COURT('C');
 
     /**
      * Symbol used to represent this space type in the board visualization.

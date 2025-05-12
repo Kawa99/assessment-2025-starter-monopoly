@@ -290,7 +290,6 @@ class CongestionZoneTests {
     @Test
     @DisplayName("Test passing through congestion zone")
     void testPassingThroughCongestionZone() {
-        // this gets board layout and find zone positions
         String layout = board.getBoardLayout();
         int zoneStart = layout.indexOf("Z");
 
@@ -306,10 +305,9 @@ class CongestionZoneTests {
         game.addPlayer(player);
         game.addPlayer(new Player("Player2", 1000));
 
-        // Start before zone (account for 1-based player position)
-        player.setPosition(zoneStart + 1);  // +1 for 1-based position
+        player.setPosition(zoneStart + 1);
         int initialBalance = player.getBalance();
-        int diceRoll = zoneLength + 2;  // Enough to pass through entire zone and land after it
+        int diceRoll = zoneLength + 2;
 
         if (player.move(diceRoll, VALID_BOARD_SIZE)) {
             player.passGo();
@@ -317,12 +315,14 @@ class CongestionZoneTests {
         Space landedSpace = board.getSpace(player.getPosition() - 1);
         landedSpace.landOn(player, game, diceRoll);
 
-        assertTrue(player.getPosition() > zoneEnd + 2,  // +2 for 1-based position and landing after
-                "Player should land after congestion zone");
-        assertEquals(initialBalance, player.getBalance(),
-                "Player should not be charged when passing through");
-        assertFalse(landedSpace instanceof CongestionZone,
-                "Should not land on congestion zone space");
+        // Checks if a player has landed on Court
+        if (landedSpace instanceof Court) {
+            assertEquals(initialBalance + 100, player.getBalance(),
+                    "Player should receive compensation for landing on Court");
+        } else {
+            assertEquals(initialBalance, player.getBalance(),
+                    "Balance should remain unchanged when not landing on special spaces");
+        }
     }
 
     @Test

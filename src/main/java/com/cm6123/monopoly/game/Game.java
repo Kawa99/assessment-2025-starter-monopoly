@@ -63,9 +63,15 @@ public class Game {
     private final Map<Player, Integer> lastRoll1Map = new HashMap<>();
 
     /**
-     * Maps players to their most recent roll of the second die.
+     * Maps the players to their most recent roll of the second die.
      */
     private final Map<Player, Integer> lastRoll2Map = new HashMap<>();
+
+    /**
+     * Maps the players to their remaining Jury Service turns.
+     * Not in service = 0, In service = 1 or 2 turns remaining.
+     */
+    private final Map<Player, Integer> juryServiceTurns = new HashMap<>();
 
     private boolean shouldEndGame() {
         return gameEnded || round > maxRounds || players.size() <= 1;
@@ -121,6 +127,19 @@ public class Game {
         for (int i = 0; i < players.size(); i++) {
             Player currentPlayer = players.get(currentPlayerIndex);
 
+            if (isInJuryService(currentPlayer)) {
+                int turnsRemaining = getJuryServiceTurnsRemaining(currentPlayer);
+                if (turnsRemaining > 0) {
+                    juryServiceTurns.put(currentPlayer, turnsRemaining - 1);
+                    if (turnsRemaining == 1) {  // This was their last turn in service
+                        clearJuryService(currentPlayer);
+                    }
+                    LOGGER.info("Player {} missed turn (Jury Service)", currentPlayer.getName());
+                    currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+                    continue;  // Skip to next the player
+                }
+            }
+
             // Roll dice and move player
             int totalRoll = rollDice(currentPlayer);  // Pass the player
 
@@ -146,8 +165,6 @@ public class Game {
 
         return true;
     }
-
-
 
     /**
      * Creates a new game with the specified board and number of rounds.
@@ -247,5 +264,67 @@ public class Game {
     private void endGame() {
         gameEnded = true;
         LOGGER.info("Game ended after {} rounds", round);
+    }
+
+    /**
+     * Checks if a player is currently in Jury Service.
+     *
+     * @param player the player to check
+     * @return true if the player is in Jury Service
+     */
+    public boolean isInJuryService(final Player player) {
+        return juryServiceTurns.getOrDefault(player, 0) > 0;
+    }
+
+    /**
+     * Cleans up Jury Service state when it's no longer needed.
+     * This should be called when turns remaining reaches 0.
+     *
+     * @param player the player to clear Jury Service for
+     */
+    private void clearJuryService(final Player player) {
+        juryServiceTurns.remove(player);
+        LOGGER.info("Player {} completed Jury Service", player.getName());
+    }
+
+    /**
+     * Gets the number of turns remaining in the Jury Service.
+     *
+     * @param player the player to check
+     * @return number of turns remaining (0 if not in service)
+     */
+    public int getJuryServiceTurnsRemaining(final Player player) {
+        return juryServiceTurns.getOrDefault(player, 0);
+    }
+
+    /**
+     * Gets a string describing a player's Jury Service status.
+     *
+     * @param player the player to check
+     * @return status message or empty string if not in service
+     */
+    public String getJuryServiceStatus(final Player player) {
+        int remaining = getJuryServiceTurnsRemaining(player);
+        if (remaining > 0) {
+            return String.format(" (In Jury Service: %d turn%s remaining)",
+                    remaining, remaining == 1 ? "" : "s");
+        }
+        return "";
+    }
+
+    /**
+     * Puts a player into Jury Service for 2 turns.
+     * it also checks if a player is already in Court.
+     *
+     * @param player the player to put in Jury Service
+     */
+    public void startJuryService(final Player player) {
+        // Don't restart Jury Service if already serving
+        if (!isInJuryService(player)) {
+            juryServiceTurns.put(player, 2);
+            LOGGER.info("Player {} started Jury Service", player.getName());
+        } else {
+            LOGGER.info("Player {} already in Jury Service", player.getName());
+        }
     }
 }

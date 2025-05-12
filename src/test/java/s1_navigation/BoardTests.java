@@ -128,10 +128,8 @@ class BoardTests {
                 "Layout length should match board size");
         assertTrue(layout.startsWith("H"),
                 "Layout should start with Home space");
-
-        // Updated to account for congestion zones
-        assertTrue(layout.matches("H[RZ]+"),
-                "Layout should contain only Home (H), Road (R), and Congestion Zone (Z) spaces");
+        assertTrue(layout.matches("H[RZCZ]+"),
+                "Layout should contain only valid space types (H, R, Z, C)");
     }
 
     @Test
@@ -148,7 +146,8 @@ class BoardTests {
                 case 'H' -> SpaceType.HOME;
                 case 'R' -> SpaceType.ROAD;
                 case 'Z' -> SpaceType.CONGESTION_ZONE;
-                default -> throw new IllegalStateException("Unexpected space type");
+                case 'C' -> SpaceType.COURT;
+                default -> throw new IllegalStateException("Unexpected space type: " + layout.charAt(i));
             };
             assertEquals(expectedType, board.getSpace(i).getType(),
                     "Space at position " + i + " should match layout type");
