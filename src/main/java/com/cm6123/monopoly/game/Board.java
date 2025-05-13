@@ -1,10 +1,11 @@
 package com.cm6123.monopoly.game;
 
-import com.cm6123.monopoly.game.spaces.Home;
 import com.cm6123.monopoly.game.spaces.Space;
+import com.cm6123.monopoly.game.spaces.Home;
 import com.cm6123.monopoly.game.spaces.Road;
 import com.cm6123.monopoly.game.spaces.CongestionZone;
 import com.cm6123.monopoly.game.spaces.Court;
+import com.cm6123.monopoly.game.spaces.Property;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +55,9 @@ public class Board {
 
         // Add courts after congestion zones
         Court.placeCourtSpaces(newSpaces, boardSize);
+
+        // Adds Properties (after other special spaces)
+        Property.placeProperties(newSpaces, boardSize);
 
         return newSpaces;
     }
@@ -143,5 +147,63 @@ public class Board {
         return newPosition < oldPosition
                 || (newPosition == 0 && oldPosition != 0)
                 || (oldPosition == newPosition && oldPosition != 0);
+    }
+
+    /**
+     * Gets all property spaces on the board.
+     * This is useful for testing property placement and for game logic
+     * involving property ownership and rental calculation.
+     *
+     * @return list of all Property spaces on the board
+     */
+    public List<Property> getProperties() {
+        List<Property> properties = new ArrayList<>();
+
+        for (Space space : spaces) {
+            if (space instanceof Property) {
+                properties.add((Property) space);
+            }
+        }
+
+        return properties;
+    }
+
+    /**
+     * Gets the number of property spaces on the board.
+     *
+     * @return the count of properties
+     */
+    public int getPropertyCount() {
+        return getProperties().size();
+    }
+
+    /**
+     * Checks if a space is a property.
+     *
+     * @param position the position to check (0-based index)
+     * @return true if the space at the position is a property, false otherwise
+     * @throws IllegalArgumentException if the position is invalid
+     */
+    public boolean isProperty(final int position) {
+        if (position < 0 || position >= spaces.size()) {
+            throw new IllegalArgumentException(
+                    "Position " + position + " is out of bounds (board size: " + spaces.size() + ")"
+            );
+        }
+        return spaces.get(position) instanceof Property;
+    }
+
+    /**
+     * Gets the property at the specified position, if it exists.
+     *
+     * @param position the position to check (0-based index)
+     * @return the Property at the specified position
+     * @throws IllegalArgumentException if the position is invalid or not a property
+     */
+    public Property getPropertyAt(final int position) {
+        if (!isProperty(position)) {
+            throw new IllegalArgumentException("Space at position " + position + " is not a property");
+        }
+        return (Property) spaces.get(position);
     }
  }

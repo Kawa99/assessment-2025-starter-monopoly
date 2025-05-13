@@ -22,7 +22,12 @@ public enum SpaceType {
     /**
      * Space representing a Court where players must do Jury Service.
      */
-    COURT('C');
+    COURT('C'),
+
+    /**
+     * Property space that can be purchased and owned by players.
+     */
+    PROPERTY('P');
 
     /**
      * Symbol used to represent this space type in the board visualization.

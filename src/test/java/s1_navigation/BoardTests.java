@@ -1,6 +1,7 @@
 package com.cm6123.monopoly.game;
 
 import com.cm6123.monopoly.game.spaces.Home;
+import com.cm6123.monopoly.game.spaces.Property;
 import com.cm6123.monopoly.game.spaces.Road;
 import com.cm6123.monopoly.game.spaces.Space;
 import com.cm6123.monopoly.game.spaces.types.SpaceType;
@@ -73,14 +74,12 @@ class BoardTests {
         assertEquals("H", homeSpace.getName(),
                 "Home space should have correct name");
 
-        // Assert Road space
-        Space roadSpace = board.getSpace(1);
-        assertTrue(roadSpace instanceof Road,
-                "Second space should be Road");
-        assertTrue(roadSpace.getName().startsWith("Space"),
-                "Road space should have correct name format");
+        // Assert second space can be either Road or Property
+        Space secondSpace = board.getSpace(1);
+        assertTrue(secondSpace instanceof Road || secondSpace instanceof Property,
+                "Second space should be Road or Property");
 
-        // Test invalid index - changed to match Board's exception type
+        // Test invalid index
         assertThrows(IllegalArgumentException.class,
                 () -> board.getSpace(VALID_BOARD_SIZE),
                 "Getting space beyond board size should throw exception");
@@ -128,8 +127,8 @@ class BoardTests {
                 "Layout length should match board size");
         assertTrue(layout.startsWith("H"),
                 "Layout should start with Home space");
-        assertTrue(layout.matches("H[RZCZ]+"),
-                "Layout should contain only valid space types (H, R, Z, C)");
+        assertTrue(layout.matches("H[RPZC]+"),
+                "Layout should contain only valid space types (H, R, P, Z, C)");
     }
 
     @Test
@@ -147,6 +146,7 @@ class BoardTests {
                 case 'R' -> SpaceType.ROAD;
                 case 'Z' -> SpaceType.CONGESTION_ZONE;
                 case 'C' -> SpaceType.COURT;
+                case 'P' -> SpaceType.PROPERTY;
                 default -> throw new IllegalStateException("Unexpected space type: " + layout.charAt(i));
             };
             assertEquals(expectedType, board.getSpace(i).getType(),
