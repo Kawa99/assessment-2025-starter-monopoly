@@ -411,4 +411,25 @@ public class Game {
 
         return totalValue;
     }
+
+    /**
+     * Displays a message when rent is paid.
+     * Shows feedback about the rental transaction between players.
+     *
+     * @param tenant the player who paid rent
+     * @param owner the player who received rent
+     * @param property the property rent was paid for
+     * @param amount the amount of rent paid
+     */
+    public void notifyRentPaid(final Player tenant, final Player owner,
+                               final Property property, final int amount) {
+        System.out.printf("%s landed on %s owned by %s%n",
+                tenant.getName(), property.getName(), owner.getName());
+        System.out.printf("%s paid £%d rent to %s%n",
+                tenant.getName(), amount, owner.getName());
+
+        // Log the transaction
+        LOGGER.info("Rent transaction: {} paid £{} to {} for {}",
+                tenant.getName(), amount, owner.getName(), property.getName());
+    }
 }

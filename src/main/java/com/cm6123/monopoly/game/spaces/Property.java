@@ -81,7 +81,6 @@ public class Property extends Space {
 
     /**
      * Handles what happens when a player lands on a property space.
-     * For Stage 4, only unowned properties have any action (option to purchase).
      *
      * @param player the player who landed on the space
      * @param game the current game instance
@@ -109,6 +108,19 @@ public class Property extends Space {
                 // Player declines to purchase
                 LOGGER.info("Player {} declined to purchase {}", player.getName(), getName());
             }
+        } else if (owner != player) {
+            // Property is owned by another player - collect rent
+            LOGGER.info("Property {} is owned by {}", getName(), owner.getName());
+
+            // Handles the rental transaction
+            int rentPaid = collectRent(player);
+
+            // Notify about the rent payment
+            game.notifyRentPaid(player, owner, this, rentPaid);
+        } else {
+            // Property is owned by the current player - no action
+            LOGGER.info("Player {} landed on their own property {}", player.getName(), getName());
+            game.notifyLandedOnOwnProperty(player, this);
         }
     }
 
@@ -288,5 +300,29 @@ public class Property extends Space {
             Property property = propertyType.createProperty();
             spaces.set(position, property);
         }
+    }
+
+    /**
+     * Collects rent from a player who landed on this property.
+     * Transfers the rental value from the landing player to the property owner.
+     * For Stage 5, assumes players always have sufficient funds.
+     *
+     * @param player the player who landed on the property
+     * @return the amount of rent collected
+     */
+    public int collectRent(final Player player) {
+        if (owner == null || owner == player) {
+            return 0; // No rent if unowned or owned by landing player
+        }
+
+        // For Stage 5, assume the players always have sufficient funds
+        // Deducts rent from the landing player's balance
+        player.setBalance(player.getBalance() - rentalValue);
+
+        // Adds rent to the property owner's balance
+        owner.setBalance(owner.getBalance() + rentalValue);
+
+        // Returns the amount collected for reporting
+        return rentalValue;
     }
 }
