@@ -4,6 +4,8 @@ import com.cm6123.monopoly.game.Game;
 import com.cm6123.monopoly.game.Player;
 import com.cm6123.monopoly.game.spaces.types.PropertyType;
 import com.cm6123.monopoly.game.spaces.types.SpaceType;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +14,11 @@ import java.util.List;
  * Represents a property space that can be purchased and owned by players.
  */
 public class Property extends Space {
+    /**
+     * Logger for the Property class.
+     */
+    private static final Logger LOGGER = LogManager.getLogger(Property.class);
+
     /**
      * Maximum allowed purchase price for any property.
      */
@@ -73,17 +80,67 @@ public class Property extends Space {
     }
 
     /**
-     * Currently only a placeholder for landing on a property.
-     * To be fully implemented in later stages.
+     * Handles what happens when a player lands on a property space.
+     * For Stage 4, only unowned properties have any action (option to purchase).
      *
      * @param player the player who landed on the space
      * @param game the current game instance
-     * @param diceRoll the total value of the dice roll
+     * @param diceRoll the total value of the dice roll (not used for properties)
      */
     @Override
     public void landOn(final Player player, final Game game, final int diceRoll) {
-        // Placeholder for now - will be implemented fully in later stages
-        // Will handle purchase option or rent payment
+        LOGGER.info("Player {} landed on property {}", player.getName(), getName());
+
+        if (!isOwned()) {
+            // Property is unowned - offer to purchase
+            LOGGER.info("Property {} is unowned", getName());
+
+            boolean wantsToPurchase = game.offerPropertyPurchase(player, this);
+
+            if (wantsToPurchase && canAffordPurchase(player)) {
+                // Player chooses to purchase and has enough money
+                purchase(player);
+                LOGGER.info("Player {} purchased {}", player.getName(), getName());
+            } else if (wantsToPurchase) {
+                // Player wants to purchase but can't afford it
+                LOGGER.info("Player {} cannot afford to purchase {}", player.getName(), getName());
+                game.notifyInsufficientFunds(player, this);
+            } else {
+                // Player declines to purchase
+                LOGGER.info("Player {} declined to purchase {}", player.getName(), getName());
+            }
+        }
+    }
+
+    /**
+     * Checks if a player can afford to purchase this property.
+     *
+     * @param player the player to check
+     * @return true if the player can afford the purchase, false otherwise
+     */
+    public boolean canAffordPurchase(final Player player) {
+        return player.getBalance() >= purchasePrice;
+    }
+
+    /**
+     * Processes the purchase of this property by a player.
+     * Updates ownership and deducts the purchase price from the player's balance.
+     *
+     * @param player the player purchasing the property
+     * @return true if the purchase was successful, false otherwise
+     */
+    public boolean purchase(final Player player) {
+        if (!canAffordPurchase(player)) {
+            return false;
+        }
+
+        // Deduct purchase price from player's balance
+        player.setBalance(player.getBalance() - purchasePrice);
+
+        // Set the owner
+        this.owner = player;
+
+        return true;
     }
 
     /**
@@ -130,7 +187,6 @@ public class Property extends Space {
     public boolean isOwned() {
         return owner != null;
     }
-
 
     /**
      * Places property spaces on the board.

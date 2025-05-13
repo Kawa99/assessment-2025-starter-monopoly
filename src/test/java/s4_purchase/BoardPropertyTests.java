@@ -46,16 +46,6 @@ class BoardPropertyTests {
         }
     }
 
-    private int countRoadSpacesBeforePropertyPlacement(int boardSize) {
-        // Approximate road spaces before property placement
-        // This is an estimate based on the known placement algorithm
-        int home = 1;
-        int congestionZones = estimateCongestionZones(boardSize);
-        int courts = estimateCourts(boardSize);
-
-        return boardSize - home - congestionZones - courts;
-    }
-
     private int estimateCongestionZones(int boardSize) {
         // Approximate number of congestion zone spaces based on placement logic
         if (boardSize <= 13) {
@@ -70,6 +60,16 @@ class BoardPropertyTests {
     private int estimateCourts(int boardSize) {
         // Approximate number of court spaces based on placement logic
         return boardSize < 25 ? 1 : 2;
+    }
+
+    private int countRoadSpacesBeforePropertyPlacement(int boardSize) {
+        // Approximate road spaces before property placement
+        // This is an estimate based on the known placement algorithm
+        int home = 1;
+        int congestionZones = estimateCongestionZones(boardSize);
+        int courts = estimateCourts(boardSize);
+
+        return boardSize - home - congestionZones - courts;
     }
 
     private void verifyPropertyDistribution(Board board) {

@@ -4,6 +4,7 @@ import com.cm6123.monopoly.game.Board;
 import com.cm6123.monopoly.game.Game;
 import com.cm6123.monopoly.game.Player;
 import com.cm6123.monopoly.game.Welcome;
+import com.cm6123.monopoly.game.spaces.Property;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -246,6 +247,19 @@ public final class Application {
                         player.getName(),
                         player.getPosition(),
                         player.getBalance());
+            }
+
+            // Display owned properties if the player has any
+            List<Property> ownedProperties = game.getOwnedProperties(player);
+            if (!ownedProperties.isEmpty()) {
+                System.out.println("  Owned Properties:");
+                for (Property property : ownedProperties) {
+                    System.out.printf("  - %s (Value: £%d, Rent: £%d)%n",
+                            property.getName(),
+                            property.getPurchasePrice(),
+                            property.getRentalValue());
+                }
+                System.out.println();  // Empty line for spacing
             }
         }
     }

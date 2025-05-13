@@ -1,5 +1,6 @@
 package com.cm6123.monopoly.game;
 
+import com.cm6123.monopoly.testing.TestHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +23,7 @@ class GameTests {
     @BeforeEach
     void setUp() {
         board = new Board(BOARD_SIZE);
-        game = new Game(board, DEFAULT_ROUNDS);
+        game = TestHelper.createTestGame(board, DEFAULT_ROUNDS);
     }
 
     @Test

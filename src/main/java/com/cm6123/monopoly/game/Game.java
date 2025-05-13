@@ -1,6 +1,7 @@
 package com.cm6123.monopoly.game;
 
 import com.cm6123.monopoly.dice.Dice;
+import com.cm6123.monopoly.game.spaces.Property;
 import com.cm6123.monopoly.game.spaces.Space;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -9,6 +10,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Scanner;
+
 
 public class Game {
     /**
@@ -326,5 +329,86 @@ public class Game {
         } else {
             LOGGER.info("Player {} already in Jury Service", player.getName());
         }
+    }
+
+    /**
+     * Handles property purchase decisions and displays relevant information.
+     *
+     * @param player the player who landed on the property
+     * @param property the property that can be purchased
+     * @return true if the player wants to purchase, false otherwise
+     */
+    public boolean offerPropertyPurchase(final Player player, final Property property) {
+        System.out.printf("%s landed on an unowned property: %s%n",
+                player.getName(), property.getName());
+        System.out.printf("Purchase price: £%d, Rental value: £%d%n",
+                property.getPurchasePrice(), property.getRentalValue());
+        System.out.printf("%s's balance: £%d%n",
+                player.getName(), player.getBalance());
+
+        Scanner scanner = new Scanner(System.in);
+        System.out.printf("Would %s like to purchase %s for £%d? (Y/N): ",
+                player.getName(), property.getName(), property.getPurchasePrice());
+        String input = scanner.nextLine().trim().toUpperCase();
+
+        return input.equals("Y") || input.equals("YES");
+    }
+
+    /**
+     * Displays a message when a player lands on their own property.
+     *
+     * @param player the player who landed on their property
+     * @param property the property landed on
+     */
+    public void notifyLandedOnOwnProperty(final Player player, final Property property) {
+        System.out.printf("%s landed on their own property: %s (Price: £%d, Rent: £%d)%n",
+                player.getName(), property.getName(),
+                property.getPurchasePrice(), property.getRentalValue());
+    }
+
+    /**
+     * Displays a message when a player doesn't have enough money to purchase a property.
+     *
+     * @param player the player who wanted to purchase
+     * @param property the property they tried to purchase
+     */
+    public void notifyInsufficientFunds(final Player player, final Property property) {
+        System.out.printf("%s cannot afford to purchase %s (Balance: £%d, Price: £%d)%n",
+                player.getName(), property.getName(),
+                player.getBalance(), property.getPurchasePrice());
+    }
+
+    /**
+     * Gets a list of properties owned by a player.
+     *
+     * @param player the player to check
+     * @return list of properties owned by the player
+     */
+    public List<Property> getOwnedProperties(final Player player) {
+        List<Property> ownedProperties = new ArrayList<>();
+
+        for (Property property : board.getProperties()) {
+            if (property.getOwner() == player) {
+                ownedProperties.add(property);
+            }
+        }
+
+        return ownedProperties;
+    }
+
+    /**
+     * Gets the total value of properties owned by a player.
+     *
+     * @param player the player to check
+     * @return total purchase value of all owned properties
+     */
+    public int getPropertyAssetValue(final Player player) {
+        int totalValue = 0;
+
+        for (Property property : getOwnedProperties(player)) {
+            totalValue += property.getPurchasePrice();
+        }
+
+        return totalValue;
     }
 }

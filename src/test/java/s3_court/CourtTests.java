@@ -1,6 +1,7 @@
 package com.cm6123.monopoly.game;
 
 import com.cm6123.monopoly.game.spaces.Court;
+import com.cm6123.monopoly.game.spaces.Property;
 import com.cm6123.monopoly.game.spaces.Road;
 import com.cm6123.monopoly.game.spaces.Space;
 import com.cm6123.monopoly.game.spaces.types.SpaceType;
@@ -8,11 +9,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doNothing;
 
 class CourtTests {
 
@@ -61,7 +66,6 @@ class CourtTests {
     @Nested
     @DisplayName("Court Placement Tests")
     class CourtPlacementTests {
-
         @Test
         @DisplayName("Small board (10 spaces) should have one court")
         void smallBoardHasOneCourt() {
@@ -136,6 +140,88 @@ class CourtTests {
             player = new Player("TestPlayer", 1000);
             game.addPlayer(player);
             game.addPlayer(new Player("Player2", 1000));
+
+            // Mock all property spaces to avoid scanner input
+            mockPropertySpaces(board);
+        }
+
+        /**
+         * Mocks all property spaces on the board to prevent them from
+         * calling offerPropertyPurchase during tests.
+         */
+        private void mockPropertySpaces(Board board) {
+            List<Space> spaces = board.getSpaces();
+            for (int i = 0; i < spaces.size(); i++) {
+                Space space = spaces.get(i);
+                if (space instanceof Property) {
+                    Property property = (Property) space;
+
+                    // Creates a spy for the property
+                    Property propertySpy = Mockito.spy(property);
+
+                    // Make landOn do nothing
+                    doNothing().when(propertySpy).landOn(any(Player.class), any(Game.class), anyInt());
+
+                    // Replace the original property with our spy
+                    try {
+                        java.lang.reflect.Field spacesField = Board.class.getDeclaredField("spaces");
+                        spacesField.setAccessible(true);
+                        List<Space> boardSpaces = (List<Space>) spacesField.get(board);
+                        boardSpaces.set(i, propertySpy);
+                    } catch (Exception e) {
+                        System.err.println("Failed to replace property: " + e.getMessage());
+                    }
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("Complete court landing and jury service cycle")
+        void completeCourtCycle() {
+            Board board = new Board(16);
+            Game game = new Game(board, 20);
+            Player player1 = new Player("Player1", 1000);
+            Player player2 = new Player("Player2", 1000);
+            game.addPlayer(player1);
+            game.addPlayer(player2);
+
+            // Mock all property spaces to avoid scanner input
+            mockPropertySpaces(board);
+
+            // Find a court space
+            List<Space> spaces = board.getSpaces();
+            int courtPosition = -1;
+            for (int i = 0; i < spaces.size(); i++) {
+                if (spaces.get(i).getType() == SpaceType.COURT) {
+                    courtPosition = i;
+                    break;
+                }
+            }
+
+            assertTrue(courtPosition >= 0, "Court space should exist on board");
+
+            // Place player on court space
+            player1.setPosition(courtPosition + 1); // +1 because positions are 1-based
+            int initialBalance = player1.getBalance();
+
+            // Trigger court space action
+            spaces.get(courtPosition).landOn(player1, game, 0);
+
+            // Verify immediate effects
+            assertEquals(initialBalance + 100, player1.getBalance());
+            assertTrue(game.isInJuryService(player1));
+            assertEquals(2, game.getJuryServiceTurnsRemaining(player1));
+
+            // Verify position remains unchanged during service
+            int positionInCourt = player1.getPosition();
+            game.playRound();
+            assertEquals(positionInCourt, player1.getPosition());
+            game.playRound();
+            assertEquals(positionInCourt, player1.getPosition());
+
+            // Verify player can move after service
+            game.playRound();
+            assertTrue(player1.getPosition() >= 0 && player1.getPosition() <= board.getBoardSize());
         }
 
         @Test
@@ -190,16 +276,16 @@ class CourtTests {
             assertTrue(game.isInJuryService(player));
             assertEquals(2, game.getJuryServiceTurnsRemaining(player));
 
-            // Complete jury service
+            // Complete the jury service
             game.playRound(); // First turn
             game.playRound(); // Second turn
 
-            // Verify cleanup
+            // Verify the cleanup
             assertFalse(game.isInJuryService(player));
             assertEquals(0, game.getJuryServiceTurnsRemaining(player));
             assertEquals("", game.getJuryServiceStatus(player));
 
-            // Verify player can move on next turn
+            // Verify the player can move on next turn
             int initialPosition = player.getPosition();
             game.playRound();
             assertNotEquals(initialPosition, player.getPosition(),
@@ -223,57 +309,6 @@ class CourtTests {
             game.playRound();
             assertEquals(0, game.getJuryServiceTurnsRemaining(player));
             assertFalse(game.isInJuryService(player));
-        }
-    }
-
-    @Nested
-    @DisplayName("Integration Tests")
-    class IntegrationTests {
-
-        @Test
-        @DisplayName("Complete court landing and jury service cycle")
-        void completeCourtCycle() {
-            Board board = new Board(16);
-            Game game = new Game(board, 20);
-            Player player1 = new Player("Player1", 1000);
-            Player player2 = new Player("Player2", 1000);
-            game.addPlayer(player1);
-            game.addPlayer(player2);
-
-            // Find a court space
-            List<Space> spaces = board.getSpaces();
-            int courtPosition = -1;
-            for (int i = 0; i < spaces.size(); i++) {
-                if (spaces.get(i).getType() == SpaceType.COURT) {
-                    courtPosition = i;
-                    break;
-                }
-            }
-
-            assertTrue(courtPosition >= 0, "Court space should exist on board");
-
-            // Place player on court space
-            player1.setPosition(courtPosition + 1); // +1 because positions are 1-based
-            int initialBalance = player1.getBalance();
-
-            // Trigger court space action
-            spaces.get(courtPosition).landOn(player1, game, 0);
-
-            // Verify immediate effects
-            assertEquals(initialBalance + 100, player1.getBalance());
-            assertTrue(game.isInJuryService(player1));
-            assertEquals(2, game.getJuryServiceTurnsRemaining(player1));
-
-            // Verify position remains unchanged during service
-            int positionInCourt = player1.getPosition();
-            game.playRound();
-            assertEquals(positionInCourt, player1.getPosition());
-            game.playRound();
-            assertEquals(positionInCourt, player1.getPosition());
-
-            // Verify player can move after service
-            game.playRound();
-            assertTrue(player1.getPosition() >= 0 && player1.getPosition() <= board.getBoardSize());
         }
     }
 }
