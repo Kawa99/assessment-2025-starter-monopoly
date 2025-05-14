@@ -151,7 +151,8 @@ public class Court extends Space {
     }
 
     /**
-     * this method places a court near a target position while respecting spacing rules and avoiding special positions.
+     * this method places a court near a target position while respecting
+     * spacing rules and avoiding special positions.
      *
      * @param targetPosition     the desired position for the court
      * @param minSpacing         the minimum spacing required from special positions
@@ -190,7 +191,8 @@ public class Court extends Space {
      * @return true if the position is valid for court placement, false otherwise
      */
     private static boolean isValidCourtPosition(final int position, final int minSpacing,
-                                                final List<Integer> specialPositions, final List<Space> spaces) {
+                                                final List<Integer> specialPositions,
+                                                final List<Space> spaces) {
         // Checks the basic bounds
         if (position <= 0 || position >= spaces.size()) {
             return false;

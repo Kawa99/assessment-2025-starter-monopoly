@@ -134,7 +134,6 @@ public class Player {
 
     /**
      * Checks if the player is bankrupt (negative balance and no properties).
-     * A player is bankrupt when they have a negative balance and own no properties.
      *
      * @param ownedPropertyCount the number of properties owned by the player
      * @return true if the player is bankrupt, false otherwise

@@ -19,7 +19,7 @@ public class Road extends Space {
 
     /**
      * Handles what happens when a player lands on a Road.
-     * For Stage 1, nothing happens on road spaces.
+     * Nothing happens on road spaces.
      *
      * @param player the player who landed on the space
      * @param game the current game instance

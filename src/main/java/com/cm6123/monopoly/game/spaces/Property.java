@@ -43,7 +43,7 @@ public class Property extends Space {
     /**
      * Creates a new Property space.
      *
-     * @param name the name of the property (e.g., "Mayfair")
+     * @param name the name of the property like Mayfair
      * @param price the purchase price (must be positive and not exceed £500)
      * @param rental the rental value (must be positive and not exceed 10% of purchase price)
      * @throws IllegalArgumentException if any validation constraints are violated
@@ -121,103 +121,12 @@ public class Property extends Space {
     }
 
     /**
-     * Checks if a player can afford to purchase this property.
-     *
-     * @param player the player to check
-     * @return true if the player can afford the purchase, false otherwise
-     */
-    public boolean canAffordPurchase(final Player player) {
-        return player.getBalance() >= purchasePrice;
-    }
-
-    /**
-     * Processes the purchase of this property by a player.
-     * Updates ownership and deducts the purchase price from the player's balance.
-     *
-     * @param player the player purchasing the property
-     * @return true if the purchase was successful, false otherwise
-     */
-    public boolean purchase(final Player player) {
-        if (!canAffordPurchase(player)) {
-            return false;
-        }
-
-        // Deduct purchase price from player's balance
-        player.setBalance(player.getBalance() - purchasePrice);
-
-        // Set the owner
-        this.owner = player;
-
-        return true;
-    }
-
-    /**
-     * Gets the purchase price of this property.
-     *
-     * @return the purchase price
-     */
-    public int getPurchasePrice() {
-        return purchasePrice;
-    }
-
-    /**
-     * Gets the rental value of this property.
-     *
-     * @return the rental value
-     */
-    public int getRentalValue() {
-        return rentalValue;
-    }
-
-    /**
-     * Gets the current owner of this property.
-     *
-     * @return the owner, or null if unowned
-     */
-    public Player getOwner() {
-        return owner;
-    }
-
-    /**
-     * Sets the owner of this property.
-     *
-     * @param newOwner the new owner, or null to make it unowned
-     */
-    public void setOwner(final Player newOwner) {
-        this.owner = newOwner;
-    }
-
-    /**
      * Checks if this property is currently owned.
      *
      * @return true if owned, false otherwise
      */
     public boolean isOwned() {
         return owner != null;
-    }
-
-    /**
-     * Places property spaces on the board.
-     * Properties are placed on Road spaces, making up approximately half of all Road spaces.
-     *
-     * @param spaces the list of board spaces
-     * @param boardSize the total size of the board
-     */
-    public static void placeProperties(final List<Space> spaces, final int boardSize) {
-        // Find available Road spaces
-        List<Integer> roadPositions = findRoadPositions(spaces);
-
-        // Calculate how many properties to place (approximately half of road spaces)
-        int numProperties = Math.min(roadPositions.size() / GameConstants.HALF_OF_NUMERATOR, PropertyType.values().length);
-
-        // Must have at least one property
-        numProperties = Math.max(1, numProperties);
-
-        // Select evenly distributed positions for properties
-        List<Integer> propertyPositions = selectPropertyPositions(roadPositions, numProperties);
-
-        // Place properties at selected positions
-        placePropertiesAtPositions(spaces, propertyPositions);
     }
 
     /**
@@ -295,6 +204,97 @@ public class Property extends Space {
             Property property = propertyType.createProperty();
             spaces.set(position, property);
         }
+    }
+
+    /**
+     * Places property spaces on the board.
+     * Properties are placed on Road spaces, making up approximately half of all Road spaces.
+     *
+     * @param spaces the list of board spaces
+     * @param boardSize the total size of the board
+     */
+    public static void placeProperties(final List<Space> spaces, final int boardSize) {
+        // Find available Road spaces
+        List<Integer> roadPositions = findRoadPositions(spaces);
+
+        // Calculate how many properties to place (approximately half of road spaces)
+        int numProperties = Math.min(roadPositions.size() / GameConstants.HALF_OF_NUMERATOR, PropertyType.values().length);
+
+        // Must have at least one property
+        numProperties = Math.max(1, numProperties);
+
+        // Select evenly distributed positions for properties
+        List<Integer> propertyPositions = selectPropertyPositions(roadPositions, numProperties);
+
+        // Place properties at selected positions
+        placePropertiesAtPositions(spaces, propertyPositions);
+    }
+
+    /**
+     * Gets the purchase price of this property.
+     *
+     * @return the purchase price
+     */
+    public int getPurchasePrice() {
+        return purchasePrice;
+    }
+
+    /**
+     * Checks if a player can afford to purchase this property.
+     *
+     * @param player the player to check
+     * @return true if the player can afford the purchase, false otherwise
+     */
+    public boolean canAffordPurchase(final Player player) {
+        return player.getBalance() >= purchasePrice;
+    }
+
+    /**
+     * Processes the purchase of this property by a player.
+     * Updates ownership and deducts the purchase price from the player's balance.
+     *
+     * @param player the player purchasing the property
+     * @return true if the purchase was successful, false otherwise
+     */
+    public boolean purchase(final Player player) {
+        if (!canAffordPurchase(player)) {
+            return false;
+        }
+
+        // Deduct purchase price from player's balance
+        player.setBalance(player.getBalance() - purchasePrice);
+
+        // Set the owner
+        this.owner = player;
+
+        return true;
+    }
+
+    /**
+     * Gets the rental value of this property.
+     *
+     * @return the rental value
+     */
+    public int getRentalValue() {
+        return rentalValue;
+    }
+
+    /**
+     * Gets the current owner of this property.
+     *
+     * @return the owner, or null if unowned
+     */
+    public Player getOwner() {
+        return owner;
+    }
+
+    /**
+     * Sets the owner of this property.
+     *
+     * @param newOwner the new owner, or null to make it unowned
+     */
+    public void setOwner(final Player newOwner) {
+        this.owner = newOwner;
     }
 
     /**

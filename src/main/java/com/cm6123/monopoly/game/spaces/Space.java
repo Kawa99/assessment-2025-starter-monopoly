@@ -52,8 +52,7 @@ public abstract class Space {
     }
 
     /**
-     * Handles what happens when a player lands on this space.
-     * For Stage 1, only Home spaces have an action (giving £200).
+     * Handles what happens when a player lands on a space depending on its type.
      *
      * @param player the player who landed on the space
      * @param game the current game instance

@@ -13,7 +13,6 @@ import java.util.List;
 public class Board {
     /**
      * The total number of spaces on the board.
-     * Set by getBoardSize() from Application.
      */
     private final int boardSize;
 
@@ -125,7 +124,7 @@ public class Board {
     /**
      * Gets an unmodifiable view of all spaces on the board.
      * This prevents external code from modifying the board's spaces
-     * while still allowing read access.
+     * but still allowing read access.
      *
      * @return unmodifiable list of spaces
      */

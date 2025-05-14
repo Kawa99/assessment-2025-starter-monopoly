@@ -19,7 +19,7 @@ public class Home extends Space {
 
     /**
      * Handles what happens when a player lands on Home.
-     * For Stage 1, they receive £200.
+     * they receive £200.
      *
      * @param player the player who landed on Home
      * @param game the current game instance
