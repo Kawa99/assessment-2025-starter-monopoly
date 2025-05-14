@@ -76,6 +76,16 @@ public class Game {
      */
     private final Map<Player, Integer> juryServiceTurns = new HashMap<>();
 
+    /**
+     * List of players who have gone bankrupt during the game.
+     */
+    private final List<Player> bankruptPlayers = new ArrayList<>();
+
+    /**
+     * Determines if the game should end based on rounds played or number of players.
+     *
+     * @return true if the game should end, false otherwise
+     */
     private boolean shouldEndGame() {
         return gameEnded || round > maxRounds || players.size() <= 1;
     }
@@ -122,13 +132,23 @@ public class Game {
      * @return true if the game should continue, false if the game has ended
      */
     public boolean playRound() {
-
         if (players.size() < 2) {
             throw new IllegalStateException("Game requires at least 2 players to start");
         }
 
+        // Store a list of indices to be processed
+        List<Integer> playerIndices = new ArrayList<>();
         for (int i = 0; i < players.size(); i++) {
-            Player currentPlayer = players.get(currentPlayerIndex);
+            playerIndices.add((currentPlayerIndex + i) % players.size());
+        }
+
+        for (int index : playerIndices) {
+            // Skip player indices that are now out of bounds due to removals
+            if (index >= players.size()) {
+                continue;
+            }
+
+            Player currentPlayer = players.get(index);
 
             if (isInJuryService(currentPlayer)) {
                 int turnsRemaining = getJuryServiceTurnsRemaining(currentPlayer);
@@ -138,8 +158,7 @@ public class Game {
                         clearJuryService(currentPlayer);
                     }
                     LOGGER.info("Player {} missed turn (Jury Service)", currentPlayer.getName());
-                    currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
-                    continue;  // Skip to next the player
+                    continue;  // Skip to next player
                 }
             }
 
@@ -156,8 +175,15 @@ public class Game {
             Space landedSpace = board.getSpace(spaceIndex);
             landedSpace.landOn(currentPlayer, this, totalRoll);
 
-            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+            // Check for bankruptcy after player's actions
+            if (currentPlayer.hasNegativeBalance()) {
+                // this removes the player if they go bankrupt
+                handleBankruptcy(currentPlayer);
+            }
         }
+
+        // Update the current player index for the next round
+        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
 
         round++;
 
@@ -196,29 +222,43 @@ public class Game {
 
     /**
      * Gets the winners of the game (handles ties).
-     * For Stage 1, winners are determined solely by their cash balance,
-     * as there are no properties or other assets to consider.
+     * For this implementation, winners are determined by their total assets
+     * (cash balance + property values).
      *
      * @return list of winning players (multiple in case of a tie)
      */
     public List<Player> getWinners() {
         List<Player> winners = new ArrayList<>();
 
+        // If only one player remains, they're the winner
+        if (players.size() == 1) {
+            winners.add(players.get(0));
+            return winners;
+        }
+
         // If no players, return empty list
         if (players.isEmpty()) {
             return winners;
         }
 
-        // Find highest balance among all players
-        int maxBalance = players.stream()
-                .mapToInt(Player::getBalance)
+        // Calculate total assets for each player
+        Map<Player, Integer> playerAssets = new HashMap<>();
+        for (Player player : players) {
+            int propertyValue = getPropertyAssetValue(player);
+            int totalAssets = player.calculateTotalAssets(propertyValue);
+            playerAssets.put(player, totalAssets);
+        }
+
+        // Find highest assets among all players
+        int maxAssets = playerAssets.values().stream()
+                .mapToInt(Integer::intValue)
                 .max()
                 .orElse(0);
 
-        // Add all players with the highest balance (handles ties)
-        for (Player player : players) {
-            if (player.getBalance() == maxBalance) {
-                winners.add(player);
+        // Add all players with the highest assets (handles ties)
+        for (Map.Entry<Player, Integer> entry : playerAssets.entrySet()) {
+            if (entry.getValue() == maxAssets) {
+                winners.add(entry.getKey());
             }
         }
 
@@ -431,5 +471,194 @@ public class Game {
         // Log the transaction
         LOGGER.info("Rent transaction: {} paid £{} to {} for {}",
                 tenant.getName(), amount, owner.getName(), property.getName());
+
+        // Check for bankruptcy if it was a partial payment
+        if (amount < property.getRentalValue()) {
+            handleBankruptcy(tenant);
+        }
+    }
+
+    /**
+     * Handles the bankruptcy process for a player with negative balance.
+     * Attempts to sell properties to recover, and declares bankruptcy if needed.
+     *
+     * @param player the player with negative balance
+     * @return true if the player recovered (not bankrupt), false if declared bankrupt
+     */
+    public boolean handleBankruptcy(final Player player) {
+        if (player == null || !player.hasNegativeBalance()) {
+            return true; // Not bankrupt, no action needed
+        }
+
+        LOGGER.info("Handling potential bankruptcy for player: {}", player.getName());
+
+        // Check if player actually has a negative balance
+        if (!player.hasNegativeBalance()) {
+            return true; // Not bankrupt, no action needed
+        }
+
+        // Get all properties owned by the player
+        List<Property> ownedProperties = getOwnedProperties(player);
+
+        // If player has no properties and negative balance, they're bankrupt
+        if (ownedProperties.isEmpty()) {
+            declareBankruptcy(player);
+            return false;
+        }
+
+        // Try to recover by selling properties
+        while (player.hasNegativeBalance() && !ownedProperties.isEmpty()) {
+            // Find the property with the lowest purchase price
+            Property propertyToSell = findLowestPricedProperty(ownedProperties);
+
+            // Sell the property
+            int saleAmount = sellPlayerProperty(player, propertyToSell);
+
+            // Add the proceeds to player's balance
+            player.addToBalance(saleAmount);
+
+            // Log the transaction
+            LOGGER.info("Player {} sold {} for £{} to avoid bankruptcy",
+                    player.getName(), propertyToSell.getName(), saleAmount);
+
+            // Update the list of owned properties
+            ownedProperties = getOwnedProperties(player);
+        }
+
+        // After selling properties, check if player is still bankrupt
+        if (player.hasNegativeBalance()) {
+            declareBankruptcy(player);
+            return false;
+        }
+
+        return true; // Player recovered!
+    }
+
+    /**
+     * Finds the property with the lowest purchase price from a list of properties.
+     *
+     * @param properties the list of properties to search
+     * @return the property with the lowest purchase price
+     * @throws IllegalArgumentException if the properties list is empty
+     */
+    private Property findLowestPricedProperty(final List<Property> properties) {
+        if (properties == null || properties.isEmpty()) {
+            throw new IllegalArgumentException("Cannot find lowest priced property in an empty list");
+        }
+
+        Property lowestPriced = properties.get(0);
+
+        for (Property property : properties) {
+            if (property.getPurchasePrice() < lowestPriced.getPurchasePrice()) {
+                lowestPriced = property;
+            }
+        }
+
+        return lowestPriced;
+    }
+
+    /**
+     * Handles the forced sale of a player's property.
+     * Clears ownership and returns the selling price (50% of purchase price).
+     *
+     * @param player the player selling the property
+     * @param property the property to sell
+     * @return the amount received from the sale
+     * @throws IllegalArgumentException if the property is not owned by the player
+     */
+    public int sellPlayerProperty(final Player player, final Property property) {
+        if (property.getOwner() != player) {
+            throw new IllegalArgumentException(
+                    "Property " + property.getName() + " is not owned by " + player.getName());
+        }
+
+        // Get the selling price before clearing ownership
+        int sellingPrice = property.getSellingPrice();
+
+        // Clear ownership
+        property.setOwner(null);
+
+        // Notify about the sale
+        System.out.printf(
+                "%s had to sell %s for £%d (50%% of purchase price: £%d)%n",
+                player.getName(), property.getName(), sellingPrice, property.getPurchasePrice());
+
+        return sellingPrice;
+    }
+
+    /**
+     * Declares a player bankrupt and removes them from the game.
+     *
+     * @param player the player to declare bankrupt
+     */
+    private void declareBankruptcy(final Player player) {
+        LOGGER.info("Player {} declared bankrupt", player.getName());
+
+        // Add to bankruptcy record
+        bankruptPlayers.add(player);
+
+        // Notify about bankruptcy
+        System.out.printf(
+                "%s has been declared BANKRUPT and is out of the game!%n",
+                player.getName());
+
+        // Remove the player from the active players list
+        players.remove(player);
+
+        // If only one player remains, end the game
+        if (players.size() <= 1) {
+            endGame();
+        }
+    }
+
+    /**
+     * Gets the list of players who have gone bankrupt.
+     * If bankruptcy tracking isn't enabled, returns an empty list.
+     *
+     * @return list of bankrupt players
+     */
+    public List<Player> getBankruptPlayers() {
+        if (bankruptPlayers == null) {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(bankruptPlayers);
+    }
+
+    /**
+     * Processes rent payment between players, handling partial payments.
+     * If tenant can't pay full rent, they pay what they can and then go through bankruptcy.
+     *
+     * @param tenant the player who owes rent
+     * @param owner the player who owns the property
+     * @param property the property being rented
+     * @return the amount of rent actually paid
+     */
+    public int processRentPayment(final Player tenant, final Player owner, final Property property) {
+        int rentDue = property.getRentalValue();
+        int tenantBalance = tenant.getBalance();
+
+        // Check if tenant can pay in full
+        if (tenantBalance >= rentDue) {
+            // Full payment
+            tenant.setBalance(tenantBalance - rentDue);
+            owner.addToBalance(rentDue);
+            return rentDue;
+        } else {
+            // Partial payment (all they have)
+            int partialRent = tenantBalance;
+            tenant.setBalance(0); // They've paid everything they have
+            owner.addToBalance(partialRent);
+
+            // Notify about partial payment
+            System.out.printf(
+                    "%s could only pay £%d of the £%d rent to %s for %s%n",
+                    tenant.getName(), partialRent, rentDue,
+                    owner.getName(), property.getName());
+
+            // Handle bankruptcy process since they couldn't pay full rent
+            handleBankruptcy(tenant);
+
+            return partialRent;
+        }
     }
 }

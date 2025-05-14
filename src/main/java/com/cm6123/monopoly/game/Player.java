@@ -106,4 +106,64 @@ public class Player {
     public void passGo() {
         balance += WAGE;
     }
+
+    /**
+     * Checks if the player's cash balance is negative.
+     *
+     * @return true if balance is less than zero, false otherwise
+     */
+    public boolean hasNegativeBalance() {
+        return balance < 0;
+    }
+
+    /**
+     * Calculates the player's total assets (cash balance + property values).
+     * This requires property information from the Game class.
+     *
+     * @param propertyValue the total value of all properties owned by the player
+     * @return the total assets value
+     */
+    public int calculateTotalAssets(final int propertyValue) {
+        return balance + propertyValue;
+    }
+
+    /**
+     * Checks if the player is bankrupt (negative balance and no properties).
+     * A player is bankrupt when they have a negative balance and own no properties.
+     *
+     * @param ownedPropertyCount the number of properties owned by the player
+     * @return true if the player is bankrupt, false otherwise
+     */
+    public boolean isBankrupt(final int ownedPropertyCount) {
+        return balance < 0 && ownedPropertyCount == 0;
+    }
+
+    /**
+     * Adds the specified amount to the player's balance.
+     * This is used when selling properties during bankruptcy.
+     *
+     * @param amount the amount to add to the balance
+     */
+    public void addToBalance(final int amount) {
+        this.balance += amount;
+    }
+
+    /**
+     * Gets a string representation of the player's status including bankruptcy state.
+     *
+     * @param ownedPropertyCount the number of properties owned by the player
+     * @return a string representation of the player's status
+     */
+    public String getStatus(final int ownedPropertyCount) {
+        StringBuilder status = new StringBuilder();
+        status.append(name).append(" - Balance: £").append(balance);
+
+        if (isBankrupt(ownedPropertyCount)) {
+            status.append(" (BANKRUPT)");
+        } else if (hasNegativeBalance()) {
+            status.append(" (NEGATIVE BALANCE)");
+        }
+
+        return status.toString();
+    }
 }

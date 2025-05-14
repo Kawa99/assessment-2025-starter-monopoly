@@ -194,12 +194,14 @@ public final class Application {
 
     /**
      * Displays the round number and each player's name, position, and balance.
+     * Also shows bankruptcy status if applicable.
      *
      * @param game the current game instance
      */
     private static void displayGameState(final Game game) {
         System.out.println("\nRound " + game.getRound() + ":");
 
+        // Display active players
         for (Player player : game.getPlayers()) {
             // Gets the jury service status
             String juryStatus = game.getJuryServiceStatus(player);
@@ -262,6 +264,15 @@ public final class Application {
                 System.out.println();  // Empty line for spacing
             }
         }
+
+        // Display recently bankrupt players
+        List<Player> bankruptPlayers = game.getBankruptPlayers();
+        if (!bankruptPlayers.isEmpty()) {
+            System.out.println("\nBankrupt Players (out of the game):");
+            for (Player player : bankruptPlayers) {
+                System.out.printf("  - %s%n", player.getName());
+            }
+        }
     }
 
     /**
@@ -278,23 +289,38 @@ public final class Application {
             System.out.println("No winners!");
         } else if (winners.size() == 1) {
             Player winner = winners.get(0);
-            System.out.printf("Winner: %s with balance £%d%n",
+            System.out.printf("Winner: %s with total assets worth £%d%n",
                     winner.getName(),
-                    winner.getBalance());
+                    winner.getBalance() + game.getPropertyAssetValue(winner));
         } else {
             System.out.println("Game ended in a tie!");
             for (Player winner : winners) {
-                System.out.printf("Tied winner: %s with balance £%d%n",
+                System.out.printf("Tied winner: %s with total assets worth £%d%n",
                         winner.getName(),
-                        winner.getBalance());
+                        winner.getBalance() + game.getPropertyAssetValue(winner));
             }
         }
 
-        System.out.println("\nFinal Standings:");
+        // Display active players
+        System.out.println("\nFinal Standing Players:");
         for (Player player : game.getPlayers()) {
-            System.out.printf("%s - Final Balance: £%d%n",
+            int propertyValue = game.getPropertyAssetValue(player);
+            System.out.printf("%s - Cash: £%d, Property Assets: £%d, Total: £%d%n",
                     player.getName(),
-                    player.getBalance());
+                    player.getBalance(),
+                    propertyValue,
+                    player.getBalance() + propertyValue);
+        }
+
+        try {
+            List<Player> bankruptPlayers = game.getBankruptPlayers();
+            if (bankruptPlayers != null && !bankruptPlayers.isEmpty()) {
+                System.out.println("\nBankrupt Players:");
+                for (Player player : bankruptPlayers) {
+                    System.out.printf("%s (Bankrupt)%n", player.getName());
+                }
+            }
+        } catch (Exception e) {
         }
     }
 }

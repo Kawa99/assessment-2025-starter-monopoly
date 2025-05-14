@@ -48,6 +48,14 @@ public class CongestionZone extends Space {
     public void landOn(final Player player, final Game game, final int diceRoll) {
         int fine = diceRoll * CHARGE_MULTIPLIER;
         player.setBalance(player.getBalance() - fine);
+
+        // Notify about the fine
+        System.out.printf(
+                "%s landed on a Congestion Zone and paid £%d (£10 × %d)%n",
+                player.getName(), fine, diceRoll);
+
+        // Check for bankruptcy after payment
+        game.handleBankruptcy(player);
     }
 
     /**

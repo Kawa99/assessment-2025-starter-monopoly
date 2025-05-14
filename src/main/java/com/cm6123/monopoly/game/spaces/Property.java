@@ -112,8 +112,8 @@ public class Property extends Space {
             // Property is owned by another player - collect rent
             LOGGER.info("Property {} is owned by {}", getName(), owner.getName());
 
-            // Handles the rental transaction
-            int rentPaid = collectRent(player);
+            // This will handle bankruptcy if the player can't afford rent
+            int rentPaid = game.processRentPayment(player, owner, this);
 
             // Notify about the rent payment
             game.notifyRentPaid(player, owner, this, rentPaid);
@@ -304,25 +304,77 @@ public class Property extends Space {
 
     /**
      * Collects rent from a player who landed on this property.
-     * Transfers the rental value from the landing player to the property owner.
-     * For Stage 5, assumes players always have sufficient funds.
+     * Handles cases where players cannot afford the full rent amount.
      *
      * @param player the player who landed on the property
-     * @return the amount of rent collected
+     * @return the amount of rent collected (may be less than the rental value)
      */
     public int collectRent(final Player player) {
         if (owner == null || owner == player) {
             return 0; // No rent if unowned or owned by landing player
         }
 
-        // For Stage 5, assume the players always have sufficient funds
-        // Deducts rent from the landing player's balance
-        player.setBalance(player.getBalance() - rentalValue);
+        // Calculate how much rent the player can actually pay
+        int rentToPay = Math.min(rentalValue, player.getBalance());
 
-        // Adds rent to the property owner's balance
-        owner.setBalance(owner.getBalance() + rentalValue);
+        // Deduct available rent from the landing player's balance
+        player.setBalance(player.getBalance() - rentToPay);
 
-        // Returns the amount collected for reporting
-        return rentalValue;
+        // Add the collected rent to the property owner's balance
+        owner.setBalance(owner.getBalance() + rentToPay);
+
+        // Return the amount actually collected for reporting
+        return rentToPay;
+    }
+
+    /**
+     * Checks if this property has the lowest purchase price among a list of properties.
+     *
+     * @param properties list of properties to compare with
+     * @return true if this property has the lowest purchase price, false otherwise
+     */
+    public boolean hasLowestPurchasePrice(final List<Property> properties) {
+        if (properties == null || properties.isEmpty()) {
+            return false;
+        }
+
+        for (Property property : properties) {
+            if (property.getPurchasePrice() < this.purchasePrice) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Calculates the selling price of this property (50% of purchase price).
+     *
+     * @return the amount that would be received if this property is sold
+     */
+    public int getSellingPrice() {
+        return purchasePrice / 2;
+    }
+
+    /**
+     * Sells this property and returns 50% of the purchase price.
+     * Clears ownership so the property becomes available again.
+     *
+     * @return the amount received from selling (50% of purchase price)
+     * @throws IllegalStateException if the property is not owned
+     */
+    public int sellProperty() {
+        if (owner == null) {
+            throw new IllegalStateException("Cannot sell an unowned property");
+        }
+
+        // Calculate selling price (50% of purchase price)
+        int sellingPrice = purchasePrice / 2;
+
+        // Clear ownership
+        owner = null;
+
+        // Return the selling price
+        return sellingPrice;
     }
 }
