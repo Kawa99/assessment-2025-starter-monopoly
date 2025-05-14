@@ -1,6 +1,7 @@
 package com.cm6123.monopoly.game.spaces;
 
 import com.cm6123.monopoly.game.Game;
+import com.cm6123.monopoly.game.GameConstants;
 import com.cm6123.monopoly.game.Player;
 import com.cm6123.monopoly.game.spaces.types.SpaceType;
 import java.util.List;
@@ -28,6 +29,31 @@ public class CongestionZone extends Space {
     private static final int BASE_SPACES_PER_ZONE = 25;
 
     /**
+     * First available position after Home.
+     */
+    public static final int FIRST_AVAILABLE_POSITION = 1;
+
+    /**
+     * Maximum number of consecutive spaces for congestion zones.
+     */
+    public static final int MAX_CONGESTION_ZONE_LENGTH = 3;
+
+    /**
+     * Minimum number of consecutive spaces for congestion zones.
+     */
+    public static final int MIN_CONGESTION_ZONE_LENGTH = 2;
+
+    /**
+     * Scaling factor for zone spacing calculation.
+     */
+    private static final double ZONE_SPACING_FACTOR = 3.0;
+
+    /**
+     * Zone distribution adjustment factor.
+     */
+    private static final int ZONE_DISTRIBUTION_ADJUSTMENT = 1;
+
+    /**
      * Creates a new Congestion Zone space.
      *
      * @param name the name of the space
@@ -51,8 +77,8 @@ public class CongestionZone extends Space {
 
         // Notify about the fine
         System.out.printf(
-                "%s landed on a Congestion Zone and paid £%d (£10 × %d)%n",
-                player.getName(), fine, diceRoll);
+                "%s landed on a Congestion Zone and paid £%d (£1%d × %d)%n",
+                player.getName(), fine, CHARGE_MULTIPLIER, diceRoll);
 
         // Check for bankruptcy after payment
         game.handleBankruptcy(player);
@@ -91,23 +117,27 @@ public class CongestionZone extends Space {
         }
 
         private int calculateNumberOfZones(final int boardSize) {
-            return Math.max(1, (int) Math.floor(boardSize / BASE_SPACES_PER_ZONE));
+            return Math.max(ZONE_DISTRIBUTION_ADJUSTMENT,
+                    (int) Math.floor(boardSize / BASE_SPACES_PER_ZONE));
         }
 
         private int calculateSpacesPerZone(final int boardSize) {
-            return Math.min(3, Math.max(2,
-                    (int) Math.floor((boardSize - 1) / (numberOfZones * 3.0))));
+            return Math.min(MAX_CONGESTION_ZONE_LENGTH,
+                    Math.max(MIN_CONGESTION_ZONE_LENGTH,
+                            (int) Math.floor((boardSize - ZONE_DISTRIBUTION_ADJUSTMENT)
+                                    / (numberOfZones * ZONE_SPACING_FACTOR))));
         }
 
         private int[] calculateZonePositions(final int boardSize) {
             int[] positions = new int[numberOfZones];
-            int availableSpace = boardSize - 1; // Exclude Home
+            int availableSpace = boardSize - GameConstants.POSITION_INDEX_DIFFERENCE; // Exclude Home
 
             int spacing = Math.max(MIN_SPACE_BETWEEN_ZONES,
-                    (availableSpace - (numberOfZones * spacesPerZone)) / (numberOfZones + 1));
+                    (availableSpace - (numberOfZones * spacesPerZone))
+                            / (numberOfZones + ZONE_DISTRIBUTION_ADJUSTMENT));
 
             for (int i = 0; i < numberOfZones; i++) {
-                positions[i] = 1 + spacing + i * (spacing + spacesPerZone);
+                positions[i] = FIRST_AVAILABLE_POSITION + spacing + i * (spacing + spacesPerZone);
             }
 
             return positions;

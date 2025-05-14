@@ -1,8 +1,9 @@
 package com.cm6123.monopoly.app;
 
+import com.cm6123.monopoly.game.Player;
 import com.cm6123.monopoly.game.Board;
 import com.cm6123.monopoly.game.Game;
-import com.cm6123.monopoly.game.Player;
+import com.cm6123.monopoly.game.GameConstants;
 import com.cm6123.monopoly.game.Welcome;
 import com.cm6123.monopoly.game.spaces.Property;
 import org.apache.logging.log4j.LogManager;
@@ -31,9 +32,9 @@ public final class Application {
     private static final int DEFAULT_ROUNDS = 20;
 
     /**
-     * Starting balance for each player.
+     * The starting balance for each player.
      */
-    private static final int STARTING_BALANCE = 1000;
+    public static final int STARTING_BALANCE = 1000;
 
     private Application() {
         // Private constructor to prevent instantiation
@@ -100,6 +101,12 @@ public final class Application {
     }
 
     /**
+     * The index of the line in the ASCII dice art where the total should be displayed.
+     * This corresponds to the middle line of the dice representation.
+     */
+    private static final int DICE_TOTAL_DISPLAY_LINE = 3;
+
+    /**
      * Main entry point for the application.
      *
      * @param args command line arguments
@@ -161,7 +168,7 @@ public final class Application {
 
             try {
                 int size = Integer.parseInt(input);
-                if (size >= 10 && size <= 50) {
+                if (size >= GameConstants.MIN_BOARD_SIZE && size <= GameConstants.MAX_BOARD_SIZE) {
                     return size;
                 }
                 System.out.println("Board size must be between 10 and 50.");
@@ -182,7 +189,7 @@ public final class Application {
             System.out.print("Enter number of players (2-10): ");
             try {
                 int numPlayers = Integer.parseInt(scanner.nextLine().trim());
-                if (numPlayers >= 2 && numPlayers <= 10) {
+                if (numPlayers >= GameConstants.MIN_PLAYERS && numPlayers <= GameConstants.MAX_PLAYERS) {
                     return numPlayers;
                 }
                 System.out.println("Number of players must be between 2 and 10.");
@@ -228,7 +235,7 @@ public final class Application {
                 if (i < dice2Lines.length) {
                     System.out.print(dice2Lines[i]);
                     // Show total on the middle line
-                    if (i == 3) {
+                    if (i == DICE_TOTAL_DISPLAY_LINE) {
                         System.out.print("    =  "
                                 + (game.getLastRoll1(player) + game.getLastRoll2(player)));
                     }

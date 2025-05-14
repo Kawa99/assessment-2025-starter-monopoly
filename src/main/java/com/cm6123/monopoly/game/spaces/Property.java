@@ -1,6 +1,7 @@
 package com.cm6123.monopoly.game.spaces;
 
 import com.cm6123.monopoly.game.Game;
+import com.cm6123.monopoly.game.GameConstants;
 import com.cm6123.monopoly.game.Player;
 import com.cm6123.monopoly.game.spaces.types.PropertyType;
 import com.cm6123.monopoly.game.spaces.types.SpaceType;
@@ -20,16 +21,6 @@ public class Property extends Space {
     private static final Logger LOGGER = LogManager.getLogger(Property.class);
 
     /**
-     * Maximum allowed purchase price for any property.
-     */
-    private static final int MAX_PURCHASE_PRICE = 500;
-
-    /**
-     * Maximum rental value as a percentage of purchase price.
-     */
-    private static final double MAX_RENTAL_PERCENTAGE = 0.1;
-
-    /**
      * The purchase price of this property.
      */
     private final int purchasePrice;
@@ -43,6 +34,11 @@ public class Property extends Space {
      * The current owner of this property (null if unowned).
      */
     private Player owner;
+
+    /**
+     * The maximum allowed rental value as a proportion of purchase price (10%).
+     */
+    public static final double MAX_RENTAL_RATIO = 0.1;
 
     /**
      * Creates a new Property space.
@@ -59,16 +55,16 @@ public class Property extends Space {
         if (price <= 0) {
             throw new IllegalArgumentException("Purchase price must be positive");
         }
-        if (price > MAX_PURCHASE_PRICE) {
+        if (price > GameConstants.MAX_PROPERTY_PRICE) {
             throw new IllegalArgumentException(
-                    "Purchase price cannot exceed £" + MAX_PURCHASE_PRICE);
+                    "Purchase price cannot exceed £" + GameConstants.MAX_PROPERTY_PRICE);
         }
 
         // Validate rental value
         if (rental <= 0) {
             throw new IllegalArgumentException("Rental value must be positive");
         }
-        int maxRental = (int) (price * MAX_RENTAL_PERCENTAGE);
+        int maxRental = (int) (price * MAX_RENTAL_RATIO);
         if (rental > maxRental) {
             throw new IllegalArgumentException(
                     "Rental value cannot exceed 10% of purchase price (£" + maxRental + ")");
@@ -212,7 +208,7 @@ public class Property extends Space {
         List<Integer> roadPositions = findRoadPositions(spaces);
 
         // Calculate how many properties to place (approximately half of road spaces)
-        int numProperties = Math.min(roadPositions.size() / 2, PropertyType.values().length);
+        int numProperties = Math.min(roadPositions.size() / GameConstants.HALF_OF_NUMERATOR, PropertyType.values().length);
 
         // Must have at least one property
         numProperties = Math.max(1, numProperties);
@@ -253,7 +249,6 @@ public class Property extends Space {
             final List<Integer> roadPositions, final int numProperties) {
 
         List<Integer> selectedPositions = new ArrayList<>();
-
         if (numProperties <= 0 || roadPositions.isEmpty()) {
             return selectedPositions;
         }
@@ -353,7 +348,7 @@ public class Property extends Space {
      * @return the amount that would be received if this property is sold
      */
     public int getSellingPrice() {
-        return purchasePrice / 2;
+        return purchasePrice / GameConstants.HALF_OF_NUMERATOR;
     }
 
     /**
@@ -369,7 +364,7 @@ public class Property extends Space {
         }
 
         // Calculate selling price (50% of purchase price)
-        int sellingPrice = purchasePrice / 2;
+        int sellingPrice = purchasePrice / GameConstants.HALF_OF_NUMERATOR;
 
         // Clear ownership
         owner = null;

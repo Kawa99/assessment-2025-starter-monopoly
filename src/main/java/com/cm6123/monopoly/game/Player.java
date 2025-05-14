@@ -15,9 +15,14 @@ public class Player {
     private int position;
 
     /**
-     * Fixed amount awarded when a player when landing on or passing home.
+     * The amount of money a player receives when passing or landing on Home.
      */
-    private static final int WAGE = 200;
+    public static final int WAGE = 200;
+
+    /**
+     * The starting position of each player.
+     */
+    private static final int STARTING_POSITION = 0;
 
     /**
      * Creates a new player.
@@ -28,7 +33,7 @@ public class Player {
     public Player(final String playerName, final int initialBalance) {
         this.name = playerName;
         this.balance = initialBalance;
-        this.position = 0;
+        this.position = STARTING_POSITION;
     }
 
     /**

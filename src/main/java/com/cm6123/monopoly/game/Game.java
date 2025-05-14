@@ -33,12 +33,12 @@ public class Game {
     /**
      * First six-sided die used for rolling in the game.
      */
-    private final Dice dice1 = new Dice(6);
+    private final Dice dice1 = new Dice(GameConstants.DICE_FACES);
 
     /**
      * Second six-sided die used for determining player movement and random events.
      */
-    private final Dice dice2 = new Dice(6);
+    private final Dice dice2 = new Dice(GameConstants.DICE_FACES);
 
     /**
      * Index of the current player in the players list, used to track turn order.
@@ -82,12 +82,22 @@ public class Game {
     private final List<Player> bankruptPlayers = new ArrayList<>();
 
     /**
+     * The number of turns a player must miss when serving on a Jury.
+     */
+    public static final int JURY_SERVICE_DURATION = 2;
+
+    /**
+     * Position of the Home space.
+     */
+    public static final int HOME_SPACE_POSITION = 1;
+
+    /**
      * Determines if the game should end based on rounds played or number of players.
      *
      * @return true if the game should end, false otherwise
      */
     private boolean shouldEndGame() {
-        return gameEnded || round > maxRounds || players.size() <= 1;
+        return gameEnded || round > maxRounds || players.size() < GameConstants.MIN_PLAYERS;
     }
 
     /**
@@ -132,7 +142,7 @@ public class Game {
      * @return true if the game should continue, false if the game has ended
      */
     public boolean playRound() {
-        if (players.size() < 2) {
+        if (players.size() < GameConstants.MIN_PLAYERS) {
             throw new IllegalStateException("Game requires at least 2 players to start");
         }
 
@@ -167,11 +177,14 @@ public class Game {
 
             if (currentPlayer.move(totalRoll, board.getBoardSize())) {
                 currentPlayer.passGo();
-            } else if (currentPlayer.getPosition() == 1) {
+            } else if (currentPlayer.getPosition() == HOME_SPACE_POSITION) {
                 currentPlayer.passGo();
             }
 
-            int spaceIndex = currentPlayer.getPosition() - 1;
+            // Gets the index of the player's position by subtracting 1
+            // from their position to go fram 1-based board to 0-based
+            int spaceIndex = currentPlayer.getPosition()
+                    - GameConstants.POSITION_INDEX_DIFFERENCE;
             Space landedSpace = board.getSpace(spaceIndex);
             landedSpace.landOn(currentPlayer, this, totalRoll);
 
@@ -183,7 +196,8 @@ public class Game {
         }
 
         // Update the current player index for the next round
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        currentPlayerIndex = (currentPlayerIndex
+                + GameConstants.POSITION_INDEX_DIFFERENCE) % players.size();
 
         round++;
 
@@ -213,7 +227,7 @@ public class Game {
      * @throws IllegalStateException if more than 10 players are added
      */
     public void addPlayer(final Player player) {
-        if (players.size() >= 10) {
+        if (players.size() >= GameConstants.MAX_PLAYERS) {
             throw new IllegalStateException("Maximum number of players (10) exceeded");
         }
         players.add(player);
@@ -364,7 +378,7 @@ public class Game {
     public void startJuryService(final Player player) {
         // Don't restart Jury Service if already serving
         if (!isInJuryService(player)) {
-            juryServiceTurns.put(player, 2);
+            juryServiceTurns.put(player, JURY_SERVICE_DURATION);
             LOGGER.info("Player {} started Jury Service", player.getName());
         } else {
             LOGGER.info("Player {} already in Jury Service", player.getName());
@@ -606,7 +620,7 @@ public class Game {
         players.remove(player);
 
         // If only one player remains, end the game
-        if (players.size() <= 1) {
+        if (players.size() < GameConstants.MIN_PLAYERS) {
             endGame();
         }
     }

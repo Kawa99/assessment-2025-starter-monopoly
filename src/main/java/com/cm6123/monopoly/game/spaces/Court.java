@@ -1,6 +1,7 @@
 package com.cm6123.monopoly.game.spaces;
 
 import com.cm6123.monopoly.game.Game;
+import com.cm6123.monopoly.game.GameConstants;
 import com.cm6123.monopoly.game.Player;
 import com.cm6123.monopoly.game.spaces.types.SpaceType;
 
@@ -20,6 +21,51 @@ public class Court extends Space {
      * Board size threshold for placing two courts instead of one.
      */
     private static final int TWO_COURTS_THRESHOLD = 25;
+
+    /**
+     * Minimum position value for court placement to avoid Home space.
+     */
+    private static final int MIN_COURT_POSITION = 1;
+
+    /**
+     * Minimum safe distance from Home for small boards.
+     */
+    private static final int MIN_SAFE_DISTANCE = 2;
+
+    /**
+     * Very small board threshold for spacing calculation.
+     */
+    private static final int VERY_SMALL_BOARD_THRESHOLD = 13;
+
+    /**
+     * Minimum spacing for very small boards.
+     */
+    private static final int VERY_SMALL_BOARD_SPACING = 2;
+
+    /**
+     * Minimum spacing for small boards.
+     */
+    private static final int SMALL_BOARD_SPACING = 3;
+
+    /**
+     * Minimum spacing for large boards.
+     */
+    private static final int LARGE_BOARD_SPACING = 5;
+
+    /**
+     * Denominator for first court position fraction (1/3 of board size).
+     */
+    private static final int FIRST_COURT_POSITION_DENOMINATOR = 3;
+
+    /**
+     * Numerator for second court position fraction (2/3 of board size).
+     */
+    private static final int SECOND_COURT_POSITION_NUMERATOR = 2;
+
+    /**
+     * Value indicating court placement failed.
+     */
+    private static final int PLACEMENT_FAILED = -1;
 
     /**
      * Creates a new Court space.
@@ -71,15 +117,15 @@ public class Court extends Space {
         // For boards < 25 spaces, it places one court at around middle of the board
         if (boardSize < TWO_COURTS_THRESHOLD) {
             // Targets the middle position for small boards
-            int targetPosition = Math.max(2, boardSize / 2);
+            int targetPosition = Math.max(MIN_SAFE_DISTANCE, boardSize / GameConstants.HALF_OF_NUMERATOR);
             placeSingleCourt(targetPosition, minSpacing, specialPositions, spaces);
         } else { // For boards >= 25 spaces, it places two courts at 1/3 and 2/3 of the board
-            int firstTargetPosition = boardSize / 3;
-            int secondTargetPosition = (2 * boardSize) / 3;
+            int firstTargetPosition = boardSize / FIRST_COURT_POSITION_DENOMINATOR;
+            int secondTargetPosition = (SECOND_COURT_POSITION_NUMERATOR * boardSize) / FIRST_COURT_POSITION_DENOMINATOR;
 
             // Places the first court space
             int firstCourtPos = placeSingleCourt(firstTargetPosition, minSpacing, specialPositions, spaces);
-            if (firstCourtPos != -1) {
+            if (firstCourtPos != PLACEMENT_FAILED) {
                 specialPositions.add(firstCourtPos);
             }
 
@@ -95,12 +141,12 @@ public class Court extends Space {
      * @return the minimum spacing to maintain between courts and special positions
      */
     private static int calculateMinSpacing(final int boardSize) {
-        if (boardSize <= 13) {
-            return 2; // Minimum spacing for very small boards
-        } else if (boardSize < 25) {
-            return 3; // Medium spacing for small boards
+        if (boardSize <= VERY_SMALL_BOARD_THRESHOLD) {
+            return VERY_SMALL_BOARD_SPACING; // Minimum spacing for very small boards
+        } else if (boardSize < TWO_COURTS_THRESHOLD) {
+            return SMALL_BOARD_SPACING; // Medium spacing for small boards
         } else {
-            return 5; // Larger spacing for big boards
+            return LARGE_BOARD_SPACING; // Larger spacing for big boards
         }
     }
 
@@ -131,7 +177,7 @@ public class Court extends Space {
                 return backwardPos;
             }
         }
-        return -1;
+        return PLACEMENT_FAILED;
     }
 
     /**

@@ -26,6 +26,11 @@ public class Welcome {
     private static final String AFTERNOON = "afternoon";
 
     /**
+     * Mid day constant.
+     */
+    public static final int MID_DAY = 12;
+
+    /**
      * Create a logger for the class.
      */
     private static final Logger LOGGER = LoggerFactory.getLogger(Welcome.class);
@@ -61,7 +66,7 @@ public class Welcome {
 
         String timeOfDay;
 
-        if (now.getHour() < 12) {
+        if (now.getHour() < MID_DAY) {
             timeOfDay = MORNING;
         } else {
             timeOfDay = AFTERNOON;

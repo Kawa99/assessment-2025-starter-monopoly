@@ -35,7 +35,7 @@ public class Board {
     }
 
     private void validateBoardSize(final int numberOfSpaces) {
-        if (numberOfSpaces < 10 || numberOfSpaces > 50) {
+        if (numberOfSpaces < GameConstants.MIN_BOARD_SIZE || numberOfSpaces > GameConstants.MAX_BOARD_SIZE) {
             throw new IllegalArgumentException("Board must have between 10 and 50 spaces.");
         }
     }
